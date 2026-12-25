@@ -3,6 +3,9 @@
 // Decisions:   Plain QtQuick without Plasma imports, so the tests can load it outside Plasma.
 //              A timer redraws when the sky has moved by at most about a third of a pixel (every few seconds); the result
 //              is kept in a layer, so a blinking cursor in the lock screen does not run the shader again.
+//              In the time-lapse the shader draws only the Milky Way, and MovingStars.qml the stars. The stars then
+//              have a clock of their own: they may need a new picture several times a second, the camera and with
+//              it the shader only every few seconds.
 // Constraints: ShaderEffect maps uniforms by property name; names must equal those in the shader.
 // Invariants:  The sky image needs smooth: false and mipmap: false (data texture).
 // Related:     code/sky.mjs (camera), code/systems.mjs and images/ (written by tools/make_skies.py)
@@ -24,6 +27,10 @@ Rectangle {
     property real latitude: 54
     property real longitude: 10
     property bool markSun: true
+    property bool lapse: false
+    property int lapseHours: 24         // length of a run
+    property int lapseSpan: 50000       // years before and after today
+    property bool showYear: true
     property bool constellations: false
     property bool constellationNames: true
     property double fixedTime: 0        // ms since epoch; > 0 freezes the clock (tests)
@@ -32,16 +39,22 @@ Rectangle {
                                                     : Systems.SYSTEMS.find(s => s.id === system) ?? Systems.SYSTEMS[0]
     property var host: Systems.SYSTEMS[0]       // on show; follows wanted once the cover is closed
     readonly property bool changing: host.id !== wanted.id
-    readonly property bool ready: !changing && skyImg.status === Image.Ready
+    function epochAt(ms) { return lapse ? Sky.lapse(ms, new Date(ms).getTimezoneOffset(), lapseHours, lapseSpan) : { years: 0, edge: 1e9 }; }
+    readonly property var epoch: epochAt(fixedTime > 0 ? fixedTime : starNow)
+    readonly property bool jumping: epoch.edge < 3          // the cover hides the jump back at the end of a run
+    readonly property bool ready: !changing && !jumping && skyImg.status === Image.Ready
     Component.onCompleted: host = wanted
     // A state, not a signal, decides: at the start the cover is closed already, so there is no "has closed" to wait for
     Timer { running: root.changing && cover.opacity === 1; interval: 1; onTriggered: root.host = root.wanted }
     readonly property size px: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)),
                                        Math.max(1, Math.round(height * Screen.devicePixelRatio)))
-    property double now: Date.now()
+    property double now: Date.now()             // clock of the camera
+    property double starNow: Date.now()         // clock of the stars in the time-lapse
     readonly property double time: fixedTime > 0 ? fixedTime : now
+    readonly property var sun: Sky.toSun(host, epoch.years)
+    readonly property var ahead: Sky.toSun(host, epochAt(time).years)      // where the camera looks for our Sun
     readonly property var cam: direction !== Sky.AT_SUN ? Sky.camera(time, latitude, longitude, direction)
-                             : host.sun ? Sky.cameraAt(time, longitude, host.sun)
+                             : ahead ? Sky.cameraAt(time, longitude, ahead)
                              : Sky.camera(time, latitude, longitude, 2)     // the Sun's own sky: look south
 
     Timer {
@@ -51,6 +64,13 @@ Rectangle {
         // 150 rather than 333: towards the edges the picture moves up to 2.2 times faster than in the centre (16:9)
         interval: 150 / (Sky.TURN_RATE * root.px.height / (2 * Sky.TAN_V))
         onTriggered: root.now = Date.now()
+    }
+    Timer {     // a third of a pixel for a star that moves 3 arcsec a year, about the fastest that are easy to see
+        running: root.visible && root.lapse && root.fixedTime <= 0
+        repeat: true
+        triggeredOnStart: true
+        interval: Math.min(2000, 333 / (3/206265 * root.lapseSpan/root.lapseHours/1800 * root.px.height / (2 * Sky.TAN_V)))
+        onTriggered: root.starNow = Date.now()
     }
 
     Image { id: skyImg; visible: false; mipmap: false; smooth: false; source: "../images/" + root.host.id + ".png" }
@@ -66,15 +86,27 @@ Rectangle {
         property vector4d camRight: v4(root.cam.right, Sky.TAN_V)
         property vector4d camUp: v4(root.cam.up, width / Math.max(1, height))
         property vector4d camFwd: v4(root.cam.fwd, root.px.height)
+        property vector4d options: Qt.vector4d(root.lapse ? 0 : 1, 0, 0, 0)
         fragmentShader: "../shaders/sky.frag.qsb"
     }
 
+    Loader {
+        id: moving
+        anchors.fill: parent
+        function load() {
+            if (root.lapse) setSource("MovingStars.qml", { system: Qt.binding(() => root.host), years: Qt.binding(() => root.epoch.years),
+                                                           cam: Qt.binding(() => root.cam), px: Qt.binding(() => root.px) });
+            else source = "";
+        }
+        Component.onCompleted: load()
+        Connections { target: root; function onLapseChanged() { moving.load(); } }
+    }
     Loader {
         anchors.fill: parent
         active: root.constellations
         sourceComponent: Item {
             Canvas {    // size and scale: see VolumeMap.qml
-                readonly property var figures: Figures.seenFrom(root.host.pos)
+                readonly property var figures: Figures.seenFrom(Sky.place(root.host, root.epoch.years), root.epoch.years)
                 readonly property var cam: root.cam
                 readonly property bool names: root.constellationNames
                 width: root.px.width; height: root.px.height
@@ -89,7 +121,7 @@ Rectangle {
     }
 
     Item {      // marker around our Sun
-        readonly property var at: root.host.sun ? Sky.project(root.cam, root.host.sun, root.width / Math.max(1, root.height)) : null
+        readonly property var at: root.sun ? Sky.project(root.cam, root.sun, root.width / Math.max(1, root.height)) : null
         visible: root.markSun && at !== null
         x: at ? at[0] * root.width : 0
         y: at ? at[1] * root.height : 0
@@ -106,9 +138,13 @@ Rectangle {
     }
 
     Text {
-        visible: root.system === "tour" && root.showName
+        readonly property string name: root.system === "tour" && root.showName ? "Sky of " + root.host.name : ""
+        readonly property int about: Math.round(Math.abs(root.epoch.years) / 100) * 100
+        readonly property string year: !root.lapse || !root.showYear ? "" : about === 0 ? "today"
+                                     : root.epoch.years > 0 ? "in " + about.toLocaleString(Qt.locale("en"), "f", 0) + " years"
+                                     : about.toLocaleString(Qt.locale("en"), "f", 0) + " years ago"
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: root.height / 30; bottomMargin: root.height / 12 }     // clear of a panel
-        text: "Sky of " + root.host.name
+        text: [name, year].filter(t => t).join(", ")
         color: "#90c8d4e4"; font.pixelSize: Math.max(12, root.height / 60)
     }
     // CTX: Hides the jump from one sky to the next.

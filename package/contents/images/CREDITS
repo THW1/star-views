@@ -1,4 +1,4 @@
-The sky images in this folder and systems.mjs, stars.mjs and constellations.mjs in ../code are not covered by the MIT licence of the code.
+The sky images in this folder and systems.mjs, stars.mjs, moving.mjs and constellations.mjs in ../code are not covered by the MIT licence of the code.
 
 They are derived from the AT-HYG database v3.2 by David Nash, https://github.com/astronexus/ATHYG-Database, and are
 licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.

@@ -12,6 +12,10 @@
     <entry name="Direction" type="Int"><label>0 north, 1 east, 2 south, 3 west, 4 at our Sun</label><default>2</default><min>0</min><max>4</max></entry>
     <entry name="Latitude" type="Int"><label>Degrees north</label><default>54</default><min>-90</min><max>90</max></entry>
     <entry name="Longitude" type="Int"><label>Degrees east</label><default>10</default><min>-180</min><max>180</max></entry>
+    <entry name="Lapse" type="Bool"><label>Time-lapse of the night sky</label><default>false</default></entry>
+    <entry name="LapseHours" type="Int"><label>Length of a run; must divide 24</label><default>24</default><min>1</min><max>24</max></entry>
+    <entry name="LapseSpan" type="Int"><label>Years before and after today</label><default>50000</default><min>1000</min><max>100000</max></entry>
+    <entry name="ShowYear" type="Bool"><default>true</default></entry>
     <entry name="Constellations" type="Bool"><label>Night sky only</label><default>false</default></entry>
     <entry name="ConstellationNames" type="Bool"><default>true</default></entry>
     <entry name="MarkSun" type="Bool"><default>true</default></entry>

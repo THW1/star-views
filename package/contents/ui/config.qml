@@ -21,6 +21,10 @@ Kirigami.FormLayout {
     property alias cfg_Direction: direction.currentIndex
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
+    property alias cfg_Lapse: lapse.checked
+    property int cfg_LapseHours
+    property int cfg_LapseSpan
+    property alias cfg_ShowYear: showYear.checked
     property alias cfg_Constellations: lines.checked
     property alias cfg_ConstellationNames: lineNames.checked
     property alias cfg_MarkSun: markSun.checked
@@ -38,7 +42,8 @@ Kirigami.FormLayout {
     readonly property var ids: Systems.SYSTEMS.map(s => s.id).concat("tour")
     readonly property bool touring: cfg_System === "tour"
     readonly property var host: touring ? Sky.tourStop(Systems.SYSTEMS, tour.value, now) : Systems.SYSTEMS.find(s => s.id === cfg_System)
-    readonly property var sun: host?.sun      // none for the Sun itself
+    readonly property var sun: host ? Sky.toSun(host, lapse.checked ? Sky.lapse(now, new Date(now).getTimezoneOffset(), cfg_LapseHours, cfg_LapseSpan).years : 0)
+                                    : undefined      // none for the Sun itself
     property double now: Date.now()
     Timer { interval: 60000; running: root.visible; repeat: true; onTriggered: root.now = Date.now() }
 
@@ -119,6 +124,29 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: "Turns per day:"
         from: 1; to: 12
     }
+    QQC2.CheckBox {
+        id: lapse
+        visible: !root.map
+        Kirigami.FormData.label: "Time-lapse:"
+        text: "Let the stars move"
+    }
+    QQC2.ComboBox {
+        readonly property var spans: [10000, 50000, 100000]
+        visible: !root.map && lapse.checked
+        Kirigami.FormData.label: "From and to:"
+        model: ["10,000 years ago and ahead", "50,000 years ago and ahead", "100,000 years ago and ahead"]
+        currentIndex: Math.max(0, spans.indexOf(root.cfg_LapseSpan))
+        onActivated: index => root.cfg_LapseSpan = spans[index]
+    }
+    QQC2.ComboBox {
+        readonly property var runs: [1, 4, 24]
+        visible: !root.map && lapse.checked
+        Kirigami.FormData.label: "One run takes:"
+        model: ["1 hour", "4 hours", "24 hours"]
+        currentIndex: Math.max(0, runs.indexOf(root.cfg_LapseHours))
+        onActivated: index => root.cfg_LapseHours = runs[index]
+    }
+    QQC2.CheckBox { id: showYear; visible: !root.map && lapse.checked; text: "Show the year" }
     QQC2.CheckBox {
         id: lines
         visible: !root.map

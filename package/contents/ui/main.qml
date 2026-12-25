@@ -23,6 +23,10 @@ WallpaperItem {
             direction: root.configuration.Direction
             latitude: root.configuration.Latitude
             longitude: root.configuration.Longitude
+            lapse: root.configuration.Lapse
+            lapseHours: root.configuration.LapseHours
+            lapseSpan: root.configuration.LapseSpan
+            showYear: root.configuration.ShowYear
             constellations: root.configuration.Constellations
             constellationNames: root.configuration.ConstellationNames
             markSun: root.configuration.MarkSun

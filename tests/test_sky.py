@@ -97,7 +97,7 @@ def shot(system, direction, t, latitude):
     return np.frombuffer(img.constBits(), np.uint8).reshape(img.height(), img.width(), 4)[..., :3].max(axis=2)
 
 systems = js.importModule(str(root/"package/contents/code/systems.mjs")).property("SYSTEMS").toVariant()
-sun_from = {s["id"]: np.array(s["sun"]) for s in systems if "sun" in s}
+sun_from = {s["id"]: -np.array(s["pos"])/np.linalg.norm(s["pos"]) for s in systems if s["id"] != "sun"}
 for system, target, direction, t, latitude in [("sun", STARS["Sirius"], 2, "2026-12-25T22:00", 54), ("alpha-centauri", sun_from["alpha-centauri"], 0, "2026-12-26T02:00", 54),
                                                ("arcturus", sun_from["arcturus"], 2, "2026-12-25T20:00", 54), ("vega", sun_from["vega"], 2, "2026-12-26T00:00", 30),
                                                ("vega", sun_from["vega"], 4, "2026-12-25T11:00", 54), ("arcturus", sun_from["arcturus"], 4, "2026-12-25T11:00", 54)]:

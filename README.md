@@ -1,4 +1,4 @@
-# Star Views 0.5
+# Star Views 0.6
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -6,6 +6,8 @@ from nearby star systems, and a map of the stars around the Sun. Sister project 
 ![The sky of Alpha Centauri with our Sun in Cassiopeia](examples/alpha-centauri.jpg)
 
 ![The constellations in the sky of Arcturus](examples/arcturus-constellations.jpg)
+
+![The Big Dipper 99,000 years ago, today and in 99,000 years](examples/big-dipper-time-lapse.jpg)
 
 ![Map of the stars within 100 light-years](examples/map-100.jpg)
 
@@ -34,6 +36,7 @@ If the picture does not change after an update: `systemctl --user restart plasma
 | Show its name | Tour only: name in the lower left corner |
 | Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it |
 | Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
+| Time-lapse | Off by default. The stars move: each run goes from 10,000, 50,000 or 100,000 years ago to as many years ahead and takes 1, 4 or 24 hours. Today is in the middle, with 24 hours at noon. The 1-hour run needs clearly more computing time than the others |
 | Constellations | Off by default. The figures known on Earth, with or without names: undistorted in the Sun's sky, stretched out of shape elsewhere because their stars are at very different distances. Lines longer than 30 degrees are fainter |
 | Show where our Sun is | Ring and label; off = plain sky. The line below tells where the Sun is now |
 
@@ -65,6 +68,9 @@ Night sky:
 - The sky turns in 23 h 56 min, as on Earth, so the stars at a given hour change over the year.
 - Close pairs and crowded groups are partly merged (cells of 0.2 to 0.6 degrees): the light is added up. This affects
   about 3 % of the stars.
+- Time-lapse: real velocities, in straight lines. Stars without a measured speed towards or away from us (about 1 % of the
+  visible ones) move only sideways, six stand still. The axis of the hypothetical planet stays fixed; Earth's own swings
+  round once in about 26,000 years. The Milky Way does not change.
 - Constellation lines to the host star are missing: from Vega, Lyra has no Vega.
 - Left out: the host star and companions within 0.1 light-years, planets, dimming by dust between the systems.
 - Uncertain: how bright companions further out than that are, for example in the sky of Capella.
@@ -89,7 +95,8 @@ never goes online.
 3. It writes one image per system to `package/contents/images` and the list of systems to
    `package/contents/code/systems.mjs`.
 4. `tools/make_volume.py` writes the stars of the map to `package/contents/code/stars.mjs`.
-5. `tools/make_constellations.py` writes the figures to `package/contents/code/constellations.mjs`.
+5. `tools/make_motion.py` writes the moving stars of the time-lapse to `package/contents/code/moving.mjs`.
+6. `tools/make_constellations.py` writes the figures to `package/contents/code/constellations.mjs`.
 
 It needs git, python3-numpy and python3-pillow. To add a system, first add a line to `SYSTEMS` in
 `tools/make_skies.py` (id, name, name in the catalogue's `proper` column or number in its `gl` column). The catalogue file holds every AT-HYG star
@@ -101,14 +108,15 @@ that is visible from any system up to 50 light-years away. Afterwards update the
     python3 tests/test_sky.py                     # needs PySide6; without a GPU see its header
     python3 tests/test_volume.py
     python3 tests/test_figures.py
+    python3 tests/test_motion.py
     python3 tests/render.py out.png 1920x1080 vega south 2026-12-25T23:00
     python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid 4
 
 ## Licence
 
 - **Code:** [MIT](LICENSE).
-- **Star data:** the sky images in `package/contents/images`, `systems.mjs`, `stars.mjs` and `constellations.mjs` in
-  `package/contents/code` and the pictures in `examples` are under
+- **Star data:** the sky images in `package/contents/images`, `systems.mjs`, `stars.mjs`, `moving.mjs` and
+  `constellations.mjs` in `package/contents/code` and the pictures in `examples` are under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT. The stars are derived from the
   [AT-HYG database](https://github.com/astronexus/ATHYG-Database) v3.2 by David Nash, the constellation figures from
   [Stellarium](https://github.com/Stellarium/stellarium) (sky culture "modern", by Stellarium's team). Gaia data in

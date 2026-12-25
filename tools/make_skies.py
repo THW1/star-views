@@ -17,6 +17,7 @@
 # Tests:       tests/test_sky.py
 # === END CONTEXT ===
 import csv, gzip, json, pathlib, sys
+from types import SimpleNamespace
 import numpy as np
 from PIL import Image
 
@@ -27,25 +28,29 @@ SYSTEMS = [("sun", "Sun", "Sol"), ("alpha-centauri", "Alpha Centauri", "Rigil Ke
            ("fomalhaut", "Fomalhaut", "Fomalhaut"), ("pollux", "Pollux", "Pollux"), ("arcturus", "Arcturus", "Arcturus"),
            ("capella", "Capella", "Capella")]
 N, LIMIT, LY = 512, 6.5, 3.26156        # cells per side, faintest magnitude, light-years per parsec
+KMS = 1000/299792.458                   # km/s in light-years per 1000 years
 
 
 def load(path):
-    """Positions (parsec, equatorial J2000), absolute magnitude, colour index, positions by name and by Hipparcos number."""
-    pos, absmag, ci, hosts, hip = [], [], [], {}, {}
+    """The catalogue: pos (parsec, equatorial J2000), vel (km/s, nan = unknown), absmag, ci; row by name and by Hipparcos number."""
+    pos, vel, absmag, ci, row, hip = [], [], [], [], {}, {}
     for r in csv.DictReader(gzip.open(path, "rt", encoding="utf-8")):
         if not r["mag"]: continue
         mag, dist = float(r["mag"]), float(r["dist"] or 1e5)
-        if dist >= 99999:                                       # distance unknown
+        known = dist < 99999
+        if not known:
             if mag > LIMIT: continue
             dist = 1000/LY
         ra, dec = np.radians(float(r["ra"])*15), np.radians(float(r["dec"]))
-        p = dist*np.array([np.cos(dec)*np.cos(ra), np.cos(dec)*np.sin(ra), np.sin(dec)])
-        if r["proper"] == "Sol": absmag.append(float(r["absmag"]))
-        else: absmag.append(mag - 5*np.log10(dist/10))
-        pos.append(p); ci.append(float(r["ci"] or 0.6))
-        if r["proper"] or r["gl"]: hosts[r["proper"] or r["gl"]] = p         # name, else number in the Gliese catalogue
-        if r["hip"]: hip[int(r["hip"])] = p
-    return np.array(pos), np.array(absmag), np.array(ci), hosts, hip
+        if r["proper"] or r["gl"]: row[r["proper"] or r["gl"]] = len(pos)     # name, else number in the Gliese catalogue
+        if r["hip"]: hip[int(r["hip"])] = len(pos)
+        pos.append(dist*np.array([np.cos(dec)*np.cos(ra), np.cos(dec)*np.sin(ra), np.sin(dec)]))
+        vel.append([float(r[k] or "nan") if known else np.nan for k in ("vx", "vy", "vz")])
+        absmag.append(float(r["absmag"]) if r["proper"] == "Sol" else mag - 5*np.log10(dist/10))
+        ci.append(float(r["ci"] or 0.6))
+    vel = np.array(vel)
+    vel[row["Sol"]] = 0                                         # all velocities are relative to the Sun
+    return SimpleNamespace(pos=np.array(pos), vel=vel, absmag=np.array(absmag), ci=np.array(ci), row=row, hip=hip)
 
 
 def sky(pos, absmag, host):
@@ -82,18 +87,18 @@ def texture(dirs, mag, ci):
 
 if __name__ == "__main__":
     out = pathlib.Path(sys.argv[2])
-    pos, absmag, ci, hosts, _ = load(sys.argv[1])
+    cat = load(sys.argv[1])
     table = []
     for sid, name, star in SYSTEMS:
-        dirs, mag, keep = sky(pos, absmag, hosts[star])
-        img = texture(dirs, mag, ci[keep])
+        i = cat.row[star]
+        dirs, mag, keep = sky(cat.pos, cat.absmag, cat.pos[i])
+        img = texture(dirs, mag, cat.ci[keep])
         Image.fromarray(img).save(out/f"images/{sid}.png")
-        dist = np.linalg.norm(hosts[star])*LY
-        entry = {"id": sid, "name": name if star == "Sol" else f"{name} ({dist:.0f} light-years)",
-                 "pos": [round(x, 3) for x in (hosts[star]*LY).tolist()]}
-        if star != "Sol": entry["sun"] = [round(x, 6) for x in (-hosts[star]*LY/dist).tolist()]
+        place = cat.pos[i]*LY if star != "Sol" else np.zeros(3)
+        entry = {"id": sid, "name": name if star == "Sol" else f"{name} ({np.linalg.norm(place):.0f} light-years)",
+                 "pos": [round(x, 3) for x in place.tolist()], "vel": [round(x, 5) for x in (cat.vel[i]*KMS).tolist()]}
         table.append(entry)
         print(f"{name}: {len(mag)} stars, {np.count_nonzero(img[:N, :, 2])} dots, brightest {mag.min():.1f}")
-    (out/"code/systems.mjs").write_text("// Written by tools/make_skies.py. pos = place in light-years, sun = direction of\n"
-        "// our Sun, both in the star frame.\n"
+    (out/"code/systems.mjs").write_text("// Written by tools/make_skies.py. In the star frame: pos = place in light-years,\n"
+        "// vel = velocity in light-years per 1000 years, both relative to the Sun in the year 2000.\n"
         "export const SYSTEMS = [\n" + "".join(f"    {json.dumps(e)},\n" for e in table) + "];\n")

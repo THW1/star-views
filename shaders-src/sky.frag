@@ -22,6 +22,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 camRight;      // w = tan(vertical fov / 2)
     vec4 camUp;         // w = aspect ratio
     vec4 camFwd;        // w = pixel height of the target
+    vec4 options;       // x = 1: draw the stars, 0: the Milky Way only (ui/MovingStars.qml draws them)
 };
 layout(binding = 1) uniform sampler2D skyTex;
 
@@ -85,7 +86,7 @@ void main() {
     vec3 c = vec3(0.0);
     // At right angles to dir, not to the camera: the camera's axes would squeeze the pattern towards the corners
     vec3 e1 = normalize(cross(dir, camUp.xyz)), e2 = cross(e1, dir);
-    for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++)
+    if (options.x > 0.5) for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++)
         c = max(c, star(dir, dir + STEP*(float(i)*e1 + float(j)*e2), pix));
     c += milkyWay(dir) + vec3(0.0006, 0.0007, 0.0011);
     c = pow(min(c, 1.0), vec3(1.0/2.2));

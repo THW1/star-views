@@ -35,11 +35,11 @@ def merge(pos, absmag, ci, names):
 
 
 if __name__ == "__main__":
-    pos, absmag, ci, hosts, _ = load(sys.argv[1])
-    name_at = {tuple(p): n for n, p in hosts.items()}
-    near = np.flatnonzero(np.linalg.norm(pos, axis=1)*LY <= 200)
-    names = [NAMES.get(n, "" if re.match(r"(Gl|GJ|NN|Wo) ", n) else n) for n in (name_at.get(tuple(pos[i]), "") for i in near)]
-    stars = merge(pos[near] @ GALACTIC.T * LY, absmag[near], ci[near], names)
+    cat = load(sys.argv[1])
+    name_at = {i: n for n, i in cat.row.items()}
+    near = np.flatnonzero(np.linalg.norm(cat.pos, axis=1)*LY <= 200)
+    names = [NAMES.get(n, "" if re.match(r"(Gl|GJ|NN|Wo) ", n) else n) for n in (name_at.get(i, "") for i in near)]
+    stars = merge(cat.pos[near] @ GALACTIC.T * LY, cat.absmag[near], cat.ci[near], names)
     keep = [s for i, s in enumerate(stars) if i < COUNT or np.linalg.norm(s[0]) <= 100]
     rows = [[*(round(float(c), 1) for c in p), round(float(m), 1), round(float(b), 1)] + ([n] if n else []) for p, m, b, n in keep]
     out = pathlib.Path(sys.argv[2])/"code/stars.mjs"

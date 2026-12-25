@@ -8,6 +8,7 @@
 //              Rejected: following it with the horizon level - the picture would whirl whenever the Sun
 //              passes near the zenith, and look into the ground where it never rises (Vega from 54 N).
 // Invariants:  Star frame = equatorial J2000 (x to RA 0 h, z to the north pole), as in tools/make_skies.py.
+//              Star motion is a straight line at constant speed; good for the +-100,000 years on offer.
 // Limitations: No precession (about 0.35 deg in 2026), no refraction, no aberration.
 // Tests:       tests/test_sky.py
 // === END CONTEXT ===
@@ -57,6 +58,25 @@ export function camera(ms, latitude, longitude, direction) {
 
 /** The system on show in the tour; taken from the clock, so that all monitors and the lock screen agree. */
 export function tourStop(systems, minutes, ms) { return systems[Math.floor(ms / 60000 / minutes) % systems.length]; }
+
+/**
+ * The time-lapse: { years from today, seconds to the nearest jump from the end of a run back to its start }.
+ * Runs start at local midnight or whole multiples of their length after it, so that today is in the middle and all
+ * monitors agree. zone = minutes as from Date.getTimezoneOffset().
+ */
+export function lapse(ms, zone, hours, span) {
+    const phase = ((ms - zone*60000) / 3600000 / hours) % 1;
+    return { years: (2*phase - 1)*span, edge: Math.min(phase, 1 - phase)*hours*3600 };
+}
+
+/** Place of a system in light-years after so many years. */
+export function place(system, years) { return system.pos.map((v, i) => v + system.vel[i]*years/1000); }
+
+/** Direction from a system to our Sun; undefined for the Sun itself. */
+export function toSun(system, years) {
+    const p = place(system, years), r = Math.hypot(p[0], p[1], p[2]);
+    return system.id === "sun" ? undefined : p.map(v => -v/r);
+}
 
 /** Position of a direction in the picture, 0..1 from the top left; null when behind the camera. */
 export function project(cam, dir, aspect) {

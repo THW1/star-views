@@ -15,10 +15,10 @@ const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const LONG = Math.cos(30*Math.PI/180);
 const FRONT = 0.1;              // lines are cut where they pass behind the camera
 
-/** The figures as [name, [[direction, direction], ...], direction of the name] for a place in light-years. */
-export function seenFrom(pos) {
+/** The figures as [name, [[direction, direction], ...], direction of the name] for a place in light-years and a time. */
+export function seenFrom(pos, years = 0) {
     const dirs = POINTS.map(p => {
-        const d = p.map((v, i) => v - pos[i]), r = Math.hypot(d[0], d[1], d[2]);
+        const d = pos.map((v, i) => p[i] + p[i + 3]*years/1000 - v), r = Math.hypot(d[0], d[1], d[2]);
         return r < 0.1 ? null : d.map(v => v/r);
     });
     return FIGURES.map(([name, chains]) => {
