@@ -1,4 +1,4 @@
-# Star Views 0.3
+# Star Views 0.4
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -6,6 +6,8 @@ from nearby star systems, and a map of the stars around the Sun. Sister project 
 ![The sky of Alpha Centauri with our Sun in Cassiopeia](examples/alpha-centauri.jpg)
 
 ![Map of the stars within 100 light-years](examples/map-100.jpg)
+
+![The same map, four times closer to the Sun](examples/map-100-zoom4.jpg)
 
 ## Install
 
@@ -25,26 +27,29 @@ If the picture does not change after an update: `systemctl --user restart plasma
 
 | Setting | Meaning |
 |---|---|
-| Sky seen from | Sun (the real sky above you), Alpha Centauri, Vega, Arcturus |
+| Sky seen from | Sun (the real sky above you), Alpha Centauri, Barnard's Star, Sirius, Epsilon Eridani, 61 Cygni, Procyon, Tau Ceti, Altair, Vega, Fomalhaut, Pollux, Arcturus, Capella; or a tour through all |
+| Next system every | Tour only: 1-1440 minutes. It follows the clock, so all monitors and the lock screen show the same sky |
+| Show its name | Tour only: name in the lower left corner |
 | Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it |
 | Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
 | Show where our Sun is | Ring and label; off = plain sky. The line below tells where the Sun is now |
 
-At 54 degrees north the Sun never sets in the sky of Alpha Centauri (look north; it is above the picture for some
-hours), climbs to 17 degrees in that of Arcturus (look south) and never rises in that of Vega. To see it from Vega,
-choose a latitude below about 45 degrees, or look at our Sun: that view ignores the horizon, so it always works.
+At 54 degrees north the Sun never sets in the sky of Alpha Centauri (look north; it is above the picture for some hours)
+and never rises in those of 61 Cygni, Vega and Capella. To find it, read the line "Our Sun now" in the settings, or look
+at our Sun: that view ignores the horizon, so it always works.
 
 ## Settings: star map
 
 | Setting | Meaning |
 |---|---|
 | Radius | 50, 100 or 200 light-years. At 200 only the 4,000 most luminous of the stars are drawn |
+| Zoom towards the Sun | Whole map, 2x, 4x, 8x. The camera moves closer; the rest of the map stays behind the near stars, and what lies behind the camera is left out |
 | Turns per day | 1-12. More turns need more redraws: 12 cost about ten times the computing time of 1 |
 | Show where our Sun is | Ring and name in the centre |
 | Distance rings | Circles around the Sun in the plane of the galaxy, and the direction of the galactic centre |
 | Grid | Square grid in the same plane |
 | Stems | From the 80 most luminous stars to the plane: blue = star above it (galactic north), orange = below |
-| Names | Of the most luminous and the nearest stars, where there is room |
+| Names | Of the most luminous and the nearest stars, where there is room; when zoomed in, of more of the near ones |
 | Plain map | Hides all of these at once |
 
 Larger dots are more luminous or closer to the viewer; stars at the back are dimmer.
@@ -58,6 +63,7 @@ Night sky:
 - Close pairs and crowded groups are partly merged (cells of 0.2 to 0.6 degrees): the light is added up. This affects
   about 3 % of the stars.
 - Left out: the host star and companions within 0.1 light-years, planets, dimming by dust between the systems.
+- Uncertain: how bright companions further out than that are, for example in the sky of Capella.
 - Brightness is compressed, otherwise only a few stars would be visible on a monitor.
 - The Milky Way is in the right place, but its clouds are invented.
 
@@ -80,7 +86,7 @@ never goes online.
 4. `tools/make_volume.py` writes the stars of the map to `package/contents/code/stars.mjs`.
 
 It needs git, python3-numpy and python3-pillow. To add a system, first add a line to `SYSTEMS` in
-`tools/make_skies.py` (id, name, name in the catalogue's `proper` column). The catalogue file holds every AT-HYG star
+`tools/make_skies.py` (id, name, name in the catalogue's `proper` column or number in its `gl` column). The catalogue file holds every AT-HYG star
 that is visible from any system up to 50 light-years away. Afterwards update the plugin with `kpackagetool6 ... -u`.
 
 ## Development
@@ -89,7 +95,7 @@ that is visible from any system up to 50 light-years away. Afterwards update the
     python3 tests/test_sky.py                     # needs PySide6; without a GPU see its header
     python3 tests/test_volume.py
     python3 tests/render.py out.png 1920x1080 vega south 2026-12-25T23:00
-    python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid
+    python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid 4
 
 ## Licence
 

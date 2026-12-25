@@ -55,6 +55,9 @@ export function camera(ms, latitude, longitude, direction) {
     return { right, up: cross(right, fwd), fwd };
 }
 
+/** The system on show in the tour; taken from the clock, so that all monitors and the lock screen agree. */
+export function tourStop(systems, minutes, ms) { return systems[Math.floor(ms / 60000 / minutes) % systems.length]; }
+
 /** Position of a direction in the picture, 0..1 from the top left; null when behind the camera. */
 export function project(cam, dir, aspect) {
     const z = dot(cam.fwd, dir);

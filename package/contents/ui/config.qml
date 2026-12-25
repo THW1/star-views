@@ -16,11 +16,14 @@ Kirigami.FormLayout {
 
     property alias cfg_View: view.currentIndex
     property string cfg_System
+    property alias cfg_TourMinutes: tour.value
+    property alias cfg_ShowName: showName.checked
     property alias cfg_Direction: direction.currentIndex
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
     property alias cfg_MarkSun: markSun.checked
     property int cfg_MapRadius
+    property int cfg_Zoom
     property alias cfg_TurnsPerDay: turns.value
     property alias cfg_Rings: rings.checked
     property alias cfg_Grid: grid.checked
@@ -30,7 +33,10 @@ Kirigami.FormLayout {
 
     readonly property bool map: view.currentIndex === 1
 
-    readonly property var sun: Systems.SYSTEMS.find(s => s.id === cfg_System)?.sun      // none for the Sun itself
+    readonly property var ids: Systems.SYSTEMS.map(s => s.id).concat("tour")
+    readonly property bool touring: cfg_System === "tour"
+    readonly property var host: touring ? Sky.tourStop(Systems.SYSTEMS, tour.value, now) : Systems.SYSTEMS.find(s => s.id === cfg_System)
+    readonly property var sun: host?.sun      // none for the Sun itself
     property double now: Date.now()
     Timer { interval: 60000; running: root.visible; repeat: true; onTriggered: root.now = Date.now() }
 
@@ -55,9 +61,20 @@ Kirigami.FormLayout {
     QQC2.ComboBox {
         visible: !root.map
         Kirigami.FormData.label: "Sky seen from:"
-        model: Systems.SYSTEMS.map(s => s.name)
-        currentIndex: Math.max(0, Systems.SYSTEMS.findIndex(s => s.id === root.cfg_System))     // unknown: first, as in StarView
-        onActivated: index => root.cfg_System = Systems.SYSTEMS[index].id
+        model: Systems.SYSTEMS.map(s => s.name).concat("Tour through all")
+        currentIndex: Math.max(0, root.ids.indexOf(root.cfg_System))     // unknown: first, as in StarView
+        onActivated: index => root.cfg_System = root.ids[index]
+    }
+    QQC2.SpinBox {
+        id: tour
+        visible: !root.map && root.touring
+        Kirigami.FormData.label: "Next system every (min):"
+        from: 1; to: 1440
+    }
+    QQC2.CheckBox {
+        id: showName
+        visible: !root.map && root.touring
+        text: "Show its name, now: " + (root.host?.name ?? "")
     }
     QQC2.ComboBox {
         id: direction
@@ -85,6 +102,14 @@ Kirigami.FormLayout {
         model: radii.map(r => r + " light-years")
         currentIndex: Math.max(0, radii.indexOf(root.cfg_MapRadius))
         onActivated: index => root.cfg_MapRadius = radii[index]
+    }
+    QQC2.ComboBox {
+        readonly property var steps: [1, 2, 4, 8]
+        visible: root.map
+        Kirigami.FormData.label: "Zoom towards the Sun:"
+        model: ["Whole map", "2×", "4×", "8×"]
+        currentIndex: Math.max(0, steps.indexOf(root.cfg_Zoom))
+        onActivated: index => root.cfg_Zoom = steps[index]
     }
     QQC2.SpinBox {
         id: turns

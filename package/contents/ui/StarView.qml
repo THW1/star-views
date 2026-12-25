@@ -16,15 +16,21 @@ import "../code/systems.mjs" as Systems
 Rectangle {
     id: root
     color: "black"
-    property string system: "alpha-centauri"
+    property string system: "alpha-centauri"      // or "tour"
+    property int tourMinutes: 60
+    property bool showName: true        // in the tour
     property int direction: 2
     property real latitude: 54
     property real longitude: 10
     property bool markSun: true
     property double fixedTime: 0        // ms since epoch; > 0 freezes the clock (tests)
 
-    readonly property var host: Systems.SYSTEMS.find(s => s.id === system) ?? Systems.SYSTEMS[0]
-    readonly property bool ready: skyImg.status === Image.Ready
+    readonly property var wanted: system === "tour" ? Sky.tourStop(Systems.SYSTEMS, tourMinutes, time)
+                                                    : Systems.SYSTEMS.find(s => s.id === system) ?? Systems.SYSTEMS[0]
+    property var host: Systems.SYSTEMS[0]       // on show; follows wanted once the cover is closed
+    readonly property bool changing: host.id !== wanted.id
+    readonly property bool ready: !changing && skyImg.status === Image.Ready
+    Component.onCompleted: host = wanted
     readonly property size px: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)),
                                        Math.max(1, Math.round(height * Screen.devicePixelRatio)))
     property double now: Date.now()
@@ -46,7 +52,7 @@ Rectangle {
 
     ShaderEffect {
         anchors.fill: parent
-        visible: root.ready
+        visible: skyImg.status === Image.Ready
         blending: false
         layer.enabled: true
         layer.textureSize: root.px
@@ -60,7 +66,7 @@ Rectangle {
 
     Item {      // marker around our Sun
         readonly property var at: root.host.sun ? Sky.project(root.cam, root.host.sun, root.width / Math.max(1, root.height)) : null
-        visible: root.ready && root.markSun && at !== null
+        visible: root.markSun && at !== null
         x: at ? at[0] * root.width : 0
         y: at ? at[1] * root.height : 0
         Rectangle {
@@ -73,5 +79,22 @@ Rectangle {
             anchors { left: ring.right; leftMargin: 4; verticalCenter: ring.verticalCenter }
             text: "Sun"; color: "#a0ffd890"; font.pixelSize: Math.max(11, root.height / 75)
         }
+    }
+
+    Text {
+        visible: root.system === "tour" && root.showName
+        anchors { left: parent.left; bottom: parent.bottom; leftMargin: root.height / 30; bottomMargin: root.height / 12 }     // clear of a panel
+        text: "Sky of " + root.host.name
+        color: "#90c8d4e4"; font.pixelSize: Math.max(12, root.height / 60)
+    }
+    // CTX: Hides the jump from one sky to the next.
+    // Invariant: last child, it has to paint over everything.
+    Rectangle {
+        anchors.fill: parent
+        color: "black"
+        opacity: root.ready ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity { enabled: root.fixedTime <= 0; NumberAnimation { duration: 1200 } }
+        onOpacityChanged: if (opacity === 1 && root.changing) root.host = root.wanted
     }
 }

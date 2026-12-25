@@ -18,6 +18,8 @@ WallpaperItem {
         id: sky
         StarView {
             system: root.configuration.System
+            tourMinutes: root.configuration.TourMinutes
+            showName: root.configuration.ShowName
             direction: root.configuration.Direction
             latitude: root.configuration.Latitude
             longitude: root.configuration.Longitude
@@ -28,6 +30,7 @@ WallpaperItem {
         id: map
         VolumeMap {
             lightYears: root.configuration.MapRadius
+            zoom: root.configuration.Zoom
             turnsPerDay: root.configuration.TurnsPerDay
             grid: root.aids && root.configuration.Grid
             rings: root.aids && root.configuration.Rings

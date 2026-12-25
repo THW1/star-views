@@ -11,13 +11,14 @@
 # Related:     called by make_skies.sh; uses load() of make_skies.py; writes code/stars.mjs
 # Tests:       tests/test_volume.py
 # === END CONTEXT ===
-import json, pathlib, sys
+import json, pathlib, re, sys
 import numpy as np
 from make_skies import LY, load
 
 COUNT = 4000                                    # stars drawn at most, also in code/volume.mjs
 GALACTIC = np.array([[-0.0548756, -0.8734371, -0.4838350], [0.4941094, -0.4448296, 0.7469822], [-0.8676661, -0.1980764, 0.4559838]])
-NAMES = {"Sol": "Sun", "Rigil Kentaurus": "Alpha Centauri", "Ran": "Epsilon Eridani"}      # better known names
+NAMES = {"Sol": "Sun", "Rigil Kentaurus": "Alpha Centauri", "Ran": "Epsilon Eridani",       # better known names
+         "Gl 71": "Tau Ceti", "Gl 820A": "61 Cygni"}
 
 
 def merge(pos, absmag, ci, names):
@@ -37,7 +38,7 @@ if __name__ == "__main__":
     pos, absmag, ci, hosts = load(sys.argv[1])
     name_at = {tuple(p): n for n, p in hosts.items()}
     near = np.flatnonzero(np.linalg.norm(pos, axis=1)*LY <= 200)
-    names = [NAMES.get(n, n) for n in (name_at.get(tuple(pos[i]), "") for i in near)]
+    names = [NAMES.get(n, "" if re.match(r"(Gl|GJ|NN|Wo) ", n) else n) for n in (name_at.get(tuple(pos[i]), "") for i in near)]
     stars = merge(pos[near] @ GALACTIC.T * LY, absmag[near], ci[near], names)
     keep = [s for i, s in enumerate(stars) if i < COUNT or np.linalg.norm(s[0]) <= 100]
     rows = [[*(round(float(c), 1) for c in p), round(float(m), 1), round(float(b), 1)] + ([n] if n else []) for p, m, b, n in keep]

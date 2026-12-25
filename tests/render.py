@@ -3,7 +3,7 @@
 # Purpose:     Render StarView.qml or VolumeMap.qml to a picture at given local times; also prints frame times.
 # Constraints: Needs PySide6 and an OpenGL driver (software Mesa is enough, just slow).
 # Usage:       render.py out.png WxH system north|east|south|west|at-sun 2026-12-24T22:00 [latitude] [nomark]
-#              render.py out.png WxH map 50|100|200 2026-12-24T22:00 [grid] [plain]
+#              render.py out.png WxH map 50|100|200 2026-12-24T22:00 [grid] [plain] [zoom]
 #              Several jobs: separate them with "--".
 # === END CONTEXT ===
 import datetime as dt, pathlib, sys, time
@@ -24,7 +24,7 @@ for out, size, system, direction, when, *rest in jobs:
     time_ms = dt.datetime.fromisoformat(when).timestamp()*1000
     if system == "map":
         aids = "plain" not in rest
-        v.setInitialProperties({"fixedTime": time_ms, "lightYears": int(direction), "grid": "grid" in rest, "rings": aids,
+        v.setInitialProperties({"fixedTime": time_ms, "lightYears": int(direction), "grid": "grid" in rest, "zoom": next((int(r) for r in rest if r.isdigit()), 1), "rings": aids,
                                 "stems": aids, "labels": aids, "markSun": aids})
     else: v.setInitialProperties({"system": system, "direction": ["north", "east", "south", "west", "at-sun"].index(direction),
         "fixedTime": time_ms, "markSun": "nomark" not in rest,

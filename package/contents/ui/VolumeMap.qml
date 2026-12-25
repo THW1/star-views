@@ -13,6 +13,7 @@ Rectangle {
     id: root
     color: "black"
     property int lightYears: 100
+    property int zoom: 1
     property int turnsPerDay: 1
     property bool grid: false
     property bool rings: true
@@ -26,12 +27,13 @@ Rectangle {
     readonly property var show: ({ grid: grid, rings: rings, stems: stems, labels: labels, sun: markSun })
     onStarsChanged: canvas.requestPaint()
     onShowChanged: canvas.requestPaint()
+    onZoomChanged: canvas.requestPaint()
     onFixedTimeChanged: canvas.requestPaint()
 
     Timer {
         running: root.visible && root.fixedTime <= 0
         repeat: true
-        interval: 333 / Volume.speed(root.turnsPerDay, canvas.height)
+        interval: 333 / Volume.speed(root.turnsPerDay, canvas.height, root.zoom)
         onTriggered: canvas.requestPaint()
     }
     Canvas {
@@ -42,7 +44,7 @@ Rectangle {
         transformOrigin: Item.TopLeft
         onPaint: {
             const angle = Volume.turn(root.fixedTime > 0 ? root.fixedTime : Date.now(), root.turnsPerDay);
-            Volume.draw(getContext("2d"), width, height, angle, root.lightYears, root.stars, root.show);
+            Volume.draw(getContext("2d"), width, height, angle, root.lightYears, root.zoom, root.stars, root.show);
             root.ready = true;
         }
     }

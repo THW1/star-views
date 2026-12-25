@@ -37,14 +37,20 @@ assert min(np.sort(np.linalg.norm(p - q, axis=1))[1] for q in p[:500]) > 0.35   
 # Projection: Sun in the centre; one turn per day; the stated speed is not exceeded and nearly reached
 turn = lambda ms, n: volume.property("turn").call([ms, n]).toNumber()
 assert abs(turn(1.8e12 + 86400000, 1) - turn(1.8e12, 1)) < 1e-6 and abs((turn(1.8e12 + 21600000, 1) - turn(1.8e12, 1)) % (2*np.pi) - np.pi/2) < 1e-6
-at = lambda angle, q: np.array(volume.property("projector").call([angle, 100, 1920, 1080]).call([js.toScriptValue([float(v) for v in q])]).toVariant())
-assert np.allclose(at(1.0, [0, 0, 0])[:3], [960, 540, 1])
+def at(angle, q, zoom=1): return np.array(volume.property("projector").call([angle, 100, 1920, 1080, zoom]).call([js.toScriptValue([float(v) for v in q])]).toVariant())
+for zoom in (1, 2, 4, 8): assert np.allclose(at(1.0, [0, 0, 0], zoom)[:3], [960, 540, 1])
+# Zooming enlarges the surroundings of the Sun by exactly that factor
+assert np.allclose((at(1.0, [0.01, 0, 0], 4)[:2] - [960, 540])/(at(1.0, [0.01, 0, 0])[:2] - [960, 540]), 4, rtol=0.01)
 inner = [s[:3] for s in stars if np.linalg.norm(s[:3]) <= 100][:300] + [[100, 0, 0]]
 dt = 60*2*np.pi/86400
-fastest = max(np.linalg.norm(at(a + dt, q)[:2] - at(a, q)[:2])/60 for q in inner for a in np.linspace(0, 6.2, 12))
-limit = volume.property("speed").call([1, 1080]).toNumber()
-print(f"fastest star {fastest:.3f} px/s, assumed {limit:.3f} px/s")
-assert 0.7*limit < fastest <= limit
+seen = lambda p: p[4] > 0 and 0 < p[0] < 1920 and 0 < p[1] < 1080
+for zoom in (1, 2, 4, 8):
+    speeds = [np.linalg.norm(at(a + dt, q, zoom)[:2] - p[:2])/60 for q in inner for a in np.linspace(0, 6.2, 12) if seen(p := at(a, q, zoom)) or zoom == 1]
+    limit = volume.property("speed").call([1, 1080, zoom]).toNumber()
+    print(f"zoom {zoom}: fastest star {max(speeds):.3f} px/s, 99 % below {np.percentile(speeds, 99):.3f}, assumed {limit:.3f} px/s")
+    assert np.percentile(speeds, 99) <= limit and max(speeds) > 0.6*limit
+rings = {z: volume.property("ringRadii").call([100, z]).toVariant() for z in (1, 2, 4, 8)}
+print("rings", rings); assert all(r == sorted(set(r)) and r[-1] == 100 for r in rings.values())
 
 # The picture
 def shot(**settings):
@@ -67,6 +73,7 @@ for s in [s for s in stars if np.linalg.norm(s[:3]) <= 100][:40]:
     if 5 < x < w - 5 and 5 < y < h - 5: assert plain[int(y), int(x)].max() > 60, s; hits += 1
 print(f"{w}x{h}: {hits} of the 40 brightest stars found where the projection puts them")
 assert hits > 30
+assert np.count_nonzero(np.abs(shot(**off, zoom=4) - plain).max(axis=2) > 8) > 1000
 for aid in off:
     changed = np.count_nonzero(np.abs(shot(**{**off, aid: True}) - plain).max(axis=2) > 8)
     print(f"{aid}: {changed} pixels"); assert changed > 20

@@ -6,12 +6,15 @@
   <kcfgfile name=""/>
   <group name="General">
     <entry name="View" type="Int"><label>0 night sky, 1 star map</label><default>0</default><min>0</min><max>1</max></entry>
-    <entry name="System" type="String"><label>System id, see code/systems.mjs</label><default>alpha-centauri</default></entry>
+    <entry name="System" type="String"><label>System id, see code/systems.mjs, or "tour"</label><default>alpha-centauri</default></entry>
+    <entry name="TourMinutes" type="Int"><default>60</default><min>1</min><max>1440</max></entry>
+    <entry name="ShowName" type="Bool"><label>Name of the system, only in the tour</label><default>true</default></entry>
     <entry name="Direction" type="Int"><label>0 north, 1 east, 2 south, 3 west, 4 at our Sun</label><default>2</default><min>0</min><max>4</max></entry>
     <entry name="Latitude" type="Int"><label>Degrees north</label><default>54</default><min>-90</min><max>90</max></entry>
     <entry name="Longitude" type="Int"><label>Degrees east</label><default>10</default><min>-180</min><max>180</max></entry>
     <entry name="MarkSun" type="Bool"><default>true</default></entry>
     <entry name="MapRadius" type="Int"><label>Light-years</label><default>100</default><min>50</min><max>200</max></entry>
+    <entry name="Zoom" type="Int"><default>1</default><min>1</min><max>8</max></entry>
     <entry name="TurnsPerDay" type="Int"><default>1</default><min>1</min><max>12</max></entry>
     <entry name="Rings" type="Bool"><default>true</default></entry>
     <entry name="Grid" type="Bool"><default>false</default></entry>

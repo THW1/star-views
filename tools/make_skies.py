@@ -10,6 +10,8 @@
 # Invariants:  N, cell layout and magnitude scale must match shaders-src/sky.frag. Image: upper half = offset
 #              in the cell (R, G) and magnitude (B, 0 = empty), lower half = colour index (R).
 # Limitations: Brightness follows distance only; the change in dimming by dust is ignored.
+#              Companions further out than that stay, but their brightness is uncertain: it hangs on the
+#              difference of two measured distances (Capella has such a one).
 #              The few bright stars without a known distance are put at 1000 light-years.
 # Related:     called by make_skies.sh; writes images/<id>.png and code/systems.mjs
 # Tests:       tests/test_sky.py
@@ -19,7 +21,11 @@ import numpy as np
 from PIL import Image
 
 SYSTEMS = [("sun", "Sun", "Sol"), ("alpha-centauri", "Alpha Centauri", "Rigil Kentaurus"),   # id, name, catalogue name
-           ("vega", "Vega", "Vega"), ("arcturus", "Arcturus", "Arcturus")]
+           ("barnards-star", "Barnard's Star", "Barnard's Star"), ("sirius", "Sirius", "Sirius"),   # nearest first, also in the tour
+           ("epsilon-eridani", "Epsilon Eridani", "Ran"), ("61-cygni", "61 Cygni", "Gl 820A"), ("procyon", "Procyon", "Procyon"),
+           ("tau-ceti", "Tau Ceti", "Gl 71"), ("altair", "Altair", "Altair"), ("vega", "Vega", "Vega"),
+           ("fomalhaut", "Fomalhaut", "Fomalhaut"), ("pollux", "Pollux", "Pollux"), ("arcturus", "Arcturus", "Arcturus"),
+           ("capella", "Capella", "Capella")]
 N, LIMIT, LY = 512, 6.5, 3.26156        # cells per side, faintest magnitude, light-years per parsec
 
 
@@ -37,7 +43,7 @@ def load(path):
         if r["proper"] == "Sol": absmag.append(float(r["absmag"]))
         else: absmag.append(mag - 5*np.log10(dist/10))
         pos.append(p); ci.append(float(r["ci"] or 0.6))
-        if r["proper"]: hosts[r["proper"]] = p
+        if r["proper"] or r["gl"]: hosts[r["proper"] or r["gl"]] = p         # name, else number in the Gliese catalogue
     return np.array(pos), np.array(absmag), np.array(ci), hosts
 
 

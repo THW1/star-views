@@ -110,4 +110,14 @@ for system, target, direction, t, latitude in [("sun", STARS["Sirius"], 2, "2026
     off = np.hypot(px + round(x) - k + 0.5 - x, py + round(y) - k + 0.5 - y)
     print(f"from {system}, {w}x{h}: dot of brightness {box.max()} at {off:.1f} px from ({x:.0f}, {y:.0f})")
     assert box.max() > 90 and off < 2.5
+
+# The tour visits every system once, in order, and shows the same sky as the setting for that system
+table = js.importModule(str(root/"package/contents/code/systems.mjs")).property("SYSTEMS")
+stops = [sky.property("tourStop").call([table, 30, ms("2026-12-25T00:10") + i*1800000]).property("id").toString() for i in range(len(systems))]
+assert sorted(stops) == sorted(s["id"] for s in systems) and stops.index("sirius") == (stops.index("barnards-star") + 1) % len(stops)
+assert all((root/f"package/contents/images/{i}.png").exists() for i in stops)
+now = sky.property("tourStop").call([table, 60, ms("2026-12-25T22:00")]).property("id").toString()
+a, b = shot(now, 2, "2026-12-25T22:00", 54), shot("tour", 2, "2026-12-25T22:00", 54)
+print(f"tour of {len(stops)} systems; at 22:00 it shows {now}, {np.count_nonzero(a != b)} pixels differ (its name)")
+assert 0 < np.count_nonzero(a != b) < 5000 and not (a != b)[:a.shape[0]*3//4].any()
 print("all passed")
