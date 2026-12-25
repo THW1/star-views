@@ -1,9 +1,13 @@
-The sky images in this folder, ../code/systems.mjs and ../code/stars.mjs are not covered by the MIT licence of the code.
+The sky images in this folder and systems.mjs, stars.mjs and constellations.mjs in ../code are not covered by the MIT licence of the code.
 
 They are derived from the AT-HYG database v3.2 by David Nash, https://github.com/astronexus/ATHYG-Database, and are
 licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
 Changes: star positions and brightness computed for other star systems and stored as images; for the map, stars selected,
 close neighbours joined and positions converted to galactic coordinates.
+
+The constellation figures in ../code/constellations.mjs are from the sky culture "modern" of Stellarium, by Stellarium's
+team, https://github.com/Stellarium/stellarium, licensed under CC BY-SA 4.0. Changes: lines and names only, stars replaced
+by their places in space.
 
 AT-HYG contains data from:
 - Gaia Data Release 3. Credit: ESA/Gaia/DPAC. This work has made use of data from the European Space Agency (ESA)

@@ -120,4 +120,13 @@ now = sky.property("tourStop").call([table, 60, ms("2026-12-25T22:00")]).propert
 a, b = shot(now, 2, "2026-12-25T22:00", 54), shot("tour", 2, "2026-12-25T22:00", 54)
 print(f"tour of {len(stops)} systems; at 22:00 it shows {now}, {np.count_nonzero(a != b)} pixels differ (its name)")
 assert 0 < np.count_nonzero(a != b) < 5000 and not (a != b)[:a.shape[0]*3//4].any()
+# Regression: a change of system in the moment of creation, with the cover still closed, left the picture black
+v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(640, 360)
+v.setSource(QUrl.fromLocalFile(str(root/"package/contents/ui/StarView.qml"))); v.show()
+v.rootObject().setProperty("system", "vega")
+end = time.time() + 10
+while not v.rootObject().property("ready"):
+    assert time.time() < end, "black after a change of system at the start"
+    app.processEvents()
+v.close()
 print("all passed")

@@ -1,23 +1,27 @@
 #!/usr/bin/env bash
 # === CONTEXT ===
-# Purpose:     Download the star catalogue and rebuild the sky images and the star list of the map. Only needed
-#              after adding a system.
+# Purpose:     Download the star catalogue and the constellation figures, and rebuild the sky images, the star
+#              list of the map and the constellation lines. Only needed after adding a system.
 # Decisions:   The "reduced_m10" part of AT-HYG (28 MB) instead of the full catalogue (200 MB): it holds every
 #              star that is visible from any system within 50 light-years.
 #              Pinned commit, so that a change upstream cannot alter the result.
 # Constraints: Needs git, python3 with numpy and Pillow, and network access.
-# Related:     calls tools/make_skies.py and tools/make_volume.py
+# Related:     calls tools/make_skies.py, tools/make_volume.py and tools/make_constellations.py
 # === END CONTEXT ===
 set -euo pipefail
 cd "$(dirname "$0")"
-dir=.cache/athyg file=data/subsets/athyg_32_reduced_m10.csv.gz
-if [ ! -f "$dir/$file" ]; then
-    git init -q "$dir"
-    git -C "$dir" sparse-checkout set --no-cone "/$file"
-    git -C "$dir" config remote.origin.url https://github.com/astronexus/ATHYG-Database
-    git -C "$dir" config remote.origin.promisor true
-    git -C "$dir" fetch -q --depth 1 --filter=blob:none origin 650346e2bc57f664eb411bc5f44ffd94b8006af2
-    git -C "$dir" checkout -q FETCH_HEAD
-fi
-python3 tools/make_skies.py "$dir/$file" package/contents
-python3 tools/make_volume.py "$dir/$file" package/contents
+fetch() {   # directory, file, url, commit
+    if [ -f "$1/$2" ]; then return; fi
+    git init -q "$1"
+    git -C "$1" sparse-checkout set --no-cone "/$2"
+    git -C "$1" config remote.origin.url "$3"
+    git -C "$1" config remote.origin.promisor true
+    git -C "$1" fetch -q --depth 1 --filter=blob:none origin "$4"
+    git -C "$1" checkout -q FETCH_HEAD
+}
+stars=data/subsets/athyg_32_reduced_m10.csv.gz figures=skycultures/modern/index.json
+fetch .cache/athyg $stars https://github.com/astronexus/ATHYG-Database 650346e2bc57f664eb411bc5f44ffd94b8006af2
+fetch .cache/stellarium $figures https://github.com/Stellarium/stellarium 735d4eea49745f2ec0c5067f152a3a07a2040c86
+python3 tools/make_skies.py .cache/athyg/$stars package/contents
+python3 tools/make_volume.py .cache/athyg/$stars package/contents
+python3 tools/make_constellations.py .cache/athyg/$stars .cache/stellarium/$figures package/contents

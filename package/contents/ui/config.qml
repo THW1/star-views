@@ -21,6 +21,8 @@ Kirigami.FormLayout {
     property alias cfg_Direction: direction.currentIndex
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
+    property alias cfg_Constellations: lines.checked
+    property alias cfg_ConstellationNames: lineNames.checked
     property alias cfg_MarkSun: markSun.checked
     property int cfg_MapRadius
     property int cfg_Zoom
@@ -68,7 +70,7 @@ Kirigami.FormLayout {
     QQC2.SpinBox {
         id: tour
         visible: !root.map && root.touring
-        Kirigami.FormData.label: "Next system every (min):"
+        Kirigami.FormData.label: "Change every (min):"
         from: 1; to: 1440
     }
     QQC2.CheckBox {
@@ -106,7 +108,7 @@ Kirigami.FormLayout {
     QQC2.ComboBox {
         readonly property var steps: [1, 2, 4, 8]
         visible: root.map
-        Kirigami.FormData.label: "Zoom towards the Sun:"
+        Kirigami.FormData.label: "Zoom to the Sun:"
         model: ["Whole map", "2×", "4×", "8×"]
         currentIndex: Math.max(0, steps.indexOf(root.cfg_Zoom))
         onActivated: index => root.cfg_Zoom = steps[index]
@@ -117,6 +119,13 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: "Turns per day:"
         from: 1; to: 12
     }
+    QQC2.CheckBox {
+        id: lines
+        visible: !root.map
+        Kirigami.FormData.label: "Constellations:"
+        text: "Lines of the figures known on Earth"
+    }
+    QQC2.CheckBox { id: lineNames; visible: !root.map; enabled: lines.checked; text: "With names" }
     QQC2.CheckBox {
         id: markSun
         Kirigami.FormData.label: "Marker:"

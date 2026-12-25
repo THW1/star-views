@@ -35,7 +35,7 @@ def merge(pos, absmag, ci, names):
 
 
 if __name__ == "__main__":
-    pos, absmag, ci, hosts = load(sys.argv[1])
+    pos, absmag, ci, hosts, _ = load(sys.argv[1])
     name_at = {tuple(p): n for n, p in hosts.items()}
     near = np.flatnonzero(np.linalg.norm(pos, axis=1)*LY <= 200)
     names = [NAMES.get(n, "" if re.match(r"(Gl|GJ|NN|Wo) ", n) else n) for n in (name_at.get(tuple(pos[i]), "") for i in near)]

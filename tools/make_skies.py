@@ -30,8 +30,8 @@ N, LIMIT, LY = 512, 6.5, 3.26156        # cells per side, faintest magnitude, li
 
 
 def load(path):
-    """Positions (parsec, equatorial J2000), absolute magnitude, colour index and the systems' positions."""
-    pos, absmag, ci, hosts = [], [], [], {}
+    """Positions (parsec, equatorial J2000), absolute magnitude, colour index, positions by name and by Hipparcos number."""
+    pos, absmag, ci, hosts, hip = [], [], [], {}, {}
     for r in csv.DictReader(gzip.open(path, "rt", encoding="utf-8")):
         if not r["mag"]: continue
         mag, dist = float(r["mag"]), float(r["dist"] or 1e5)
@@ -44,7 +44,8 @@ def load(path):
         else: absmag.append(mag - 5*np.log10(dist/10))
         pos.append(p); ci.append(float(r["ci"] or 0.6))
         if r["proper"] or r["gl"]: hosts[r["proper"] or r["gl"]] = p         # name, else number in the Gliese catalogue
-    return np.array(pos), np.array(absmag), np.array(ci), hosts
+        if r["hip"]: hip[int(r["hip"])] = p
+    return np.array(pos), np.array(absmag), np.array(ci), hosts, hip
 
 
 def sky(pos, absmag, host):
@@ -81,16 +82,18 @@ def texture(dirs, mag, ci):
 
 if __name__ == "__main__":
     out = pathlib.Path(sys.argv[2])
-    pos, absmag, ci, hosts = load(sys.argv[1])
+    pos, absmag, ci, hosts, _ = load(sys.argv[1])
     table = []
     for sid, name, star in SYSTEMS:
         dirs, mag, keep = sky(pos, absmag, hosts[star])
         img = texture(dirs, mag, ci[keep])
         Image.fromarray(img).save(out/f"images/{sid}.png")
         dist = np.linalg.norm(hosts[star])*LY
-        entry = {"id": sid, "name": name if star == "Sol" else f"{name} ({dist:.0f} light-years)"}
+        entry = {"id": sid, "name": name if star == "Sol" else f"{name} ({dist:.0f} light-years)",
+                 "pos": [round(x, 3) for x in (hosts[star]*LY).tolist()]}
         if star != "Sol": entry["sun"] = [round(x, 6) for x in (-hosts[star]*LY/dist).tolist()]
         table.append(entry)
         print(f"{name}: {len(mag)} stars, {np.count_nonzero(img[:N, :, 2])} dots, brightest {mag.min():.1f}")
-    (out/"code/systems.mjs").write_text("// Written by tools/make_skies.py. sun = direction of our Sun in the star frame.\n"
+    (out/"code/systems.mjs").write_text("// Written by tools/make_skies.py. pos = place in light-years, sun = direction of\n"
+        "// our Sun, both in the star frame.\n"
         "export const SYSTEMS = [\n" + "".join(f"    {json.dumps(e)},\n" for e in table) + "];\n")

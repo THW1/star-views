@@ -12,6 +12,7 @@ import QtQuick
 import QtQuick.Window
 import "../code/sky.mjs" as Sky
 import "../code/systems.mjs" as Systems
+import "../code/figures.mjs" as Figures
 
 Rectangle {
     id: root
@@ -23,6 +24,8 @@ Rectangle {
     property real latitude: 54
     property real longitude: 10
     property bool markSun: true
+    property bool constellations: false
+    property bool constellationNames: true
     property double fixedTime: 0        // ms since epoch; > 0 freezes the clock (tests)
 
     readonly property var wanted: system === "tour" ? Sky.tourStop(Systems.SYSTEMS, tourMinutes, time)
@@ -31,6 +34,8 @@ Rectangle {
     readonly property bool changing: host.id !== wanted.id
     readonly property bool ready: !changing && skyImg.status === Image.Ready
     Component.onCompleted: host = wanted
+    // A state, not a signal, decides: at the start the cover is closed already, so there is no "has closed" to wait for
+    Timer { running: root.changing && cover.opacity === 1; interval: 1; onTriggered: root.host = root.wanted }
     readonly property size px: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)),
                                        Math.max(1, Math.round(height * Screen.devicePixelRatio)))
     property double now: Date.now()
@@ -64,6 +69,25 @@ Rectangle {
         fragmentShader: "../shaders/sky.frag.qsb"
     }
 
+    Loader {
+        anchors.fill: parent
+        active: root.constellations
+        sourceComponent: Item {
+            Canvas {    // size and scale: see VolumeMap.qml
+                readonly property var figures: Figures.seenFrom(root.host.pos)
+                readonly property var cam: root.cam
+                readonly property bool names: root.constellationNames
+                width: root.px.width; height: root.px.height
+                scale: 1 / Screen.devicePixelRatio
+                transformOrigin: Item.TopLeft
+                onFiguresChanged: requestPaint()
+                onCamChanged: requestPaint()
+                onNamesChanged: requestPaint()
+                onPaint: Figures.draw(getContext("2d"), width, height, cam, figures, names)
+            }
+        }
+    }
+
     Item {      // marker around our Sun
         readonly property var at: root.host.sun ? Sky.project(root.cam, root.host.sun, root.width / Math.max(1, root.height)) : null
         visible: root.markSun && at !== null
@@ -90,11 +114,11 @@ Rectangle {
     // CTX: Hides the jump from one sky to the next.
     // Invariant: last child, it has to paint over everything.
     Rectangle {
+        id: cover
         anchors.fill: parent
         color: "black"
         opacity: root.ready ? 0 : 1
         visible: opacity > 0
         Behavior on opacity { enabled: root.fixedTime <= 0; NumberAnimation { duration: 1200 } }
-        onOpacityChanged: if (opacity === 1 && root.changing) root.host = root.wanted
     }
 }
