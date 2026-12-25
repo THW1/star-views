@@ -95,7 +95,7 @@ Rectangle {
         anchors.fill: parent
         function load() {
             if (root.lapse) setSource("MovingStars.qml", { system: Qt.binding(() => root.host), years: Qt.binding(() => root.epoch.years),
-                                                           cam: Qt.binding(() => root.cam), px: Qt.binding(() => root.px) });
+                                                           cam: Qt.binding(() => root.cam) });
             else source = "";
         }
         Component.onCompleted: load()
@@ -105,17 +105,15 @@ Rectangle {
         anchors.fill: parent
         active: root.constellations
         sourceComponent: Item {
-            Canvas {    // size and scale: see VolumeMap.qml
+            PixelCanvas {
+                anchors.fill: parent
                 readonly property var figures: Figures.seenFrom(Sky.place(root.host, root.epoch.years), root.epoch.years)
                 readonly property var cam: root.cam
                 readonly property bool names: root.constellationNames
-                width: root.px.width; height: root.px.height
-                scale: 1 / Screen.devicePixelRatio
-                transformOrigin: Item.TopLeft
                 onFiguresChanged: requestPaint()
                 onCamChanged: requestPaint()
                 onNamesChanged: requestPaint()
-                onPaint: Figures.draw(getContext("2d"), width, height, cam, figures, names)
+                picture: (ctx, width, height) => Figures.draw(ctx, width, height, cam, figures, names)
             }
         }
     }

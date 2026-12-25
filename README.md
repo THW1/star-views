@@ -1,4 +1,4 @@
-# Star Views 0.6
+# Star Views 0.6.1
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).

@@ -9,7 +9,7 @@ import datetime as dt, pathlib, time
 import numpy as np
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QGuiApplication, QImage
-from PySide6.QtQml import QJSEngine
+from PySide6.QtQml import QJSEngine, QQmlComponent
 from PySide6.QtQuick import QQuickView
 
 root = pathlib.Path(__file__).parent.parent
@@ -71,4 +71,15 @@ for sid, (i, s) in systems.items():
     cams = [sky.property("camera").call([noon, lat, 10, d]) for lat in (54, -54) for d in range(4)]
     mags = [min(st[2] for c in cams for st in motion.property("visible").call([table.property(i), float(y), c, 1920, 1080]).toVariant()) for y in (-100000, -50000, 0, 50000, 100000)]
     print(f"{sid}: brightest star at -100,000 ... +100,000 years: {np.round(mags, 1).tolist()}"); assert min(mags) > -6
+# Canvases must be sharp on scaled displays: single pixels stay single pixels
+v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(320, 200)
+c = QQmlComponent(v.engine()); c.setData(b"""import QtQuick
+import "ui"
+PixelCanvas { picture: (ctx, w, h) => { ctx.fillStyle = "black"; ctx.fillRect(0, 0, w, h); ctx.fillStyle = "white";
+                                        for (let i = 5; i < w; i += 8) ctx.fillRect(i, 5, 1, 1); } }""", QUrl.fromLocalFile(str(root/"package/contents/test.qml")))
+v.setContent(QUrl(), c, c.create()); v.show()
+end = time.time() + 1
+while time.time() < end: app.processEvents()
+img = v.grabWindow(); dots = [img.pixelColor(x, 5).red() for x in range(5, img.width(), 8)]; v.close()
+print(f"sharpness: single pixels of brightness {min(dots)} at a width of {img.width()}"); assert min(dots) > 250
 print("all passed")

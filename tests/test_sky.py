@@ -106,10 +106,10 @@ for system, target, direction, t, latitude in [("sun", STARS["Sirius"], 2, "2026
     z = c["fwd"] @ target; tan = np.tan(np.radians(30))
     x, y = w/2 + (c["right"] @ target)/z/tan*h/2, h/2 - (c["up"] @ target)/z/tan*h/2
     k = 4; box = img[round(y) - k:round(y) + k + 1, round(x) - k:round(x) + k + 1]
-    py, px = np.unravel_index(box.argmax(), box.shape)
+    py, px = np.argwhere(box == box.max()).mean(axis=0)          # middle of the brightest pixels
     off = np.hypot(px + round(x) - k + 0.5 - x, py + round(y) - k + 0.5 - y)
     print(f"from {system}, {w}x{h}: dot of brightness {box.max()} at {off:.1f} px from ({x:.0f}, {y:.0f})")
-    assert box.max() > 90 and off < 2.5
+    assert box.max() > 90 and off < 1.5
 
 # The tour visits every system once, in order, and shows the same sky as the setting for that system
 table = js.importModule(str(root/"package/contents/code/systems.mjs")).property("SYSTEMS")
