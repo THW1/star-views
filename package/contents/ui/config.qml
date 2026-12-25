@@ -8,6 +8,7 @@ import QtQuick.Controls as QQC2
 import org.kde.kirigami as Kirigami
 import "../code/sky.mjs" as Sky
 import "../code/systems.mjs" as Systems
+import "../code/twins.mjs" as Twins
 
 Kirigami.FormLayout {
     id: root
@@ -22,6 +23,7 @@ Kirigami.FormLayout {
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
     property alias cfg_HostStar: hostStar.currentIndex
+    property alias cfg_SecondStar: secondStar.currentIndex
     property alias cfg_Lapse: lapse.checked
     property int cfg_LapseHours
     property int cfg_LapseSpan
@@ -130,6 +132,14 @@ Kirigami.FormLayout {
         visible: !root.map
         Kirigami.FormData.label: "Host star:"
         model: ["Not shown, always dark", "Rises and sets, dark sky", "Rises and sets, daylight"]
+    }
+    QQC2.ComboBox {
+        id: secondStar
+        visible: !root.map && (root.touring || Twins.known(root.cfg_System))
+        enabled: hostStar.currentIndex > 0
+        Kirigami.FormData.label: "Second star:"
+        // Always all three: a list that changes would reset the choice
+        model: ["Not shown", "Shown, the night stays dark", "Shown, with daylight it lights up the night"]
     }
     QQC2.CheckBox {
         id: lapse

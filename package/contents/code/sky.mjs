@@ -115,6 +115,21 @@ export function darkness(altitude) {
     return t*t*(3 - 2*t);
 }
 
+// Light on the ground for the height of the Sun: powers of ten of lux at sunrise, at the ends of the three twilights, by day
+const HEIGHTS = [-90, -18, -12, -6, 0, 10, 30, 90], LUX = [-12, -3.2, -2.1, 0.53, 2.6, 4.0, 4.7, 5.1];
+const between = (x, xs, ys) => {
+    const i = Math.max(1, Math.min(xs.length - 1, xs.findIndex(v => v >= x)));
+    return ys[i - 1] + (ys[i] - ys[i - 1])*(x - xs[i - 1])/(xs[i] - xs[i - 1]);
+};
+/** Height at which the Sun gives as much light as a star at the given height, that is so many times as bright as the Sun (< 1). */
+export function equalHeight(height, light) { return Math.max(-90, between(between(height, HEIGHTS, LUX) + Math.log10(light), LUX, HEIGHTS)); }
+
+/** Brightness of the sky, 0..1, for the height of the star in degrees. */
+export function skyLevel(altitude) {
+    const t = Math.min(1, Math.max(0, (altitude + 17)/23));
+    return Math.pow(t*t*(3 - 2*t), 3);
+}
+
 /** Position of a direction in the picture, 0..1 from the top left; null when behind the camera. */
 export function project(cam, dir, aspect) {
     const z = dot(cam.fwd, dir);

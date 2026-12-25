@@ -26,9 +26,13 @@ layout(std140, binding = 0) uniform buf {
     vec4 camFwd;        // w = pixel height of the target
     vec4 options;       // x = 1: draw the stars, 0: the Milky Way only (ui/MovingStars.qml draws them)
                         // y = 1: host star in a dark sky, 2: with daylight; z = how well stars are seen (0..1)
+                        // w = strength of the second star, 0 = none
     vec4 host;          // direction of the host star, w = radius of its disc (rad)
     vec4 hostLight;     // its colour, w = sine of its height above the horizon
-    vec4 zenith;        // direction
+    vec4 zenith;        // direction, w = how much the host star lights up the sky (0..1)
+    vec4 twin;          // the second star, as host
+    vec4 twinLight;     // as hostLight
+    vec4 glow;          // x = how much the second star lights up the sky (0..1)
 };
 layout(binding = 1) uniform sampler2D skyTex;
 
@@ -89,31 +93,33 @@ vec3 milkyWay(vec3 e) {
 // Path of light through the air, 1 = straight up (Kasten, Young)
 float airmass(float s) { s = max(s, 0.0); return 1.0/(s + 0.50572*pow(96.07995 - degrees(acos(s)), -1.6364)); }
 
-vec3 daylight(vec3 dir, float toHost) {
+// Sky lit by a star; at, light and level as host, hostLight and zenith.w
+vec3 daylight(vec3 dir, vec4 at, vec4 light, float level) {
     const vec3 blue = vec3(0.046, 0.108, 0.285);                        // scattered away on a straight way down
-    float alt = degrees(asin(hostLight.w)), up = max(dot(dir, zenith.xyz), 0.0);
-    float level = smoothstep(-17.0, 6.0, alt); level *= level*level;
+    float toHost = dot(dir, at.xyz), alt = degrees(asin(light.w)), up = max(dot(dir, zenith.xyz), 0.0);
     // Light that reaches the high air is hardly reddened, that near the ground is when the star is low
-    vec3 arriving = hostLight.rgb*exp(-blue*0.4*min(airmass(hostLight.w), 3.0));
+    vec3 arriving = light.rgb*exp(-blue*0.4*min(airmass(light.w), 3.0));
     arriving *= mix(vec3(0.62, 0.80, 1.12), vec3(1.0), smoothstep(-5.0, 12.0, alt));      // ozone: the blue hour
     vec3 c = arriving*(1.0 - exp(-blue*airmass(up)))*(0.85 + 0.55*toHost*toHost)*1.6;
     c *= mix(exp(-blue*0.55*min(airmass(up), 14.0)), vec3(1.0), smoothstep(-2.0, 14.0, alt));      // low star: red along the horizon
     // Haze: bright around the star, and a red to yellow band along the horizon on its side at sunrise and sunset
-    vec3 flat_ = normalize(dir - zenith.xyz*dot(dir, zenith.xyz)), hostFlat = normalize(host.xyz - zenith.xyz*hostLight.w);
+    vec3 flat_ = normalize(dir - zenith.xyz*dot(dir, zenith.xyz)), hostFlat = normalize(at.xyz - zenith.xyz*light.w);
     float side = 0.5 + 0.5*dot(flat_, hostFlat), low = exp(-up/0.13);
     c += arriving*(0.05*pow(max(toHost, 0.0), 12.0) + 0.16*pow(max(toHost, 0.0), 220.0));
-    c += hostLight.rgb*vec3(1.0, 0.36, 0.09)*1.5*low*side*side*side*exp(-pow((alt + 1.0)/6.5, 2.0));
+    c += light.rgb*vec3(1.0, 0.36, 0.09)*1.5*low*side*side*side*exp(-pow((alt + 1.0)/6.5, 2.0));
     return c*level;
 }
 
 // The disc and the glare around it, as in a camera
-vec3 hostStar(vec3 dir, float pix, bool air) {
-    float d = 2.0*asin(min(1.0, 0.5*length(dir - host.xyz))), out_ = max(d - host.w, 0.0);
-    float risen = air ? 1.0 : smoothstep(-host.w, host.w, hostLight.w);
-    vec3 light = hostLight.rgb*(air ? exp(-vec3(0.06, 0.13, 0.30)*airmass(hostLight.w)*0.55) : vec3(1.0));
+// strength: 1 for the host star, less for a second one, whose glare is smaller and weaker
+vec3 hostStar(vec3 dir, float pix, bool air, vec4 at, vec4 lit, float strength) {
+    float d = 2.0*asin(min(1.0, 0.5*length(dir - at.xyz))), out_ = max(d - at.w, 0.0)/strength;
+    float risen = air ? 1.0 : smoothstep(-at.w, at.w, lit.w);
+    vec3 light = lit.rgb*(air ? exp(-vec3(0.06, 0.13, 0.30)*airmass(lit.w)*0.55) : vec3(1.0));
     light /= max(light.r, max(light.g, light.b));
     float glare = air ? 0.35*exp(-out_/0.012) + 0.10*exp(-out_/0.05) : 0.55*exp(-out_/0.006) + 0.10*exp(-out_/0.03) + 0.022*exp(-out_/0.12);
-    return mix(vec3(1.0), light, 0.55)*3.0*smoothstep(pix, -pix, d - host.w)*risen + light*glare*risen;
+    glare *= sqrt(strength);
+    return mix(vec3(1.0), light, 0.55)*3.0*smoothstep(pix, -pix, d - at.w)*risen + light*glare*risen;
 }
 
 void main() {
@@ -128,8 +134,13 @@ void main() {
     c += milkyWay(dir) + vec3(0.0006, 0.0007, 0.0011);
     if (options.y > 0.5) {
         bool air = options.y > 1.5;
-        vec3 light = hostStar(dir, pix, air);
-        if (air) light = 1.0 - exp(-1.35*(light + daylight(dir, dot(dir, host.xyz))));      // soft limit for the bright sky
+        vec3 light = hostStar(dir, pix, air, host, hostLight, 1.0);
+        if (options.w > 0.0) light += hostStar(dir, pix, air, twin, twinLight, options.w);
+        if (air) {
+            light += daylight(dir, host, hostLight, zenith.w);
+            if (glow.x > 0.0) light += daylight(dir, twin, twinLight, glow.x);
+            light = 1.0 - exp(-1.35*light);         // soft limit for the bright sky
+        }
         c = c*options.z + light;
     }
     c = pow(min(c, 1.0), vec3(1.0/2.2));

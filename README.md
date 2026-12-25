@@ -1,4 +1,4 @@
-# Star Views 0.8
+# Star Views 0.9
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -10,6 +10,8 @@ from nearby star systems, and a map of the stars around the Sun. Sister project 
 ![The Big Dipper 99,000 years ago, today and in 99,000 years](examples/big-dipper-time-lapse.jpg)
 
 ![The host star with daylight or in a dark sky, for several systems](examples/host-star.jpg)
+
+![Second suns at Alpha Centauri and Capella](examples/second-suns.jpg)
 
 ![Map of the stars within 100 light-years](examples/map-100.jpg)
 
@@ -41,6 +43,7 @@ If the picture does not change after an update: `systemctl --user restart plasma
 | Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it |
 | Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
 | Host star | Not shown by default, the sky is always dark. Or it rises and sets at the times of your own Sun, either in a dark sky, as on a world without air, or with daylight and twilight, which hide the stars by day |
+| Second star | Only with a host star, and not shown by default. For Alpha Centauri, Sirius, 61 Cygni, Procyon and Capella. The night stays dark, or, as a further step and only with daylight, the second star lights it up |
 | Time-lapse | Off by default. The stars move: each run goes from 10,000, 50,000 or 100,000 years ago to as many years ahead and takes 1, 4 or 24 hours. Today is in the middle, with 24 hours at noon. The 1-hour run needs clearly more computing time than the others |
 | Constellations | Off by default. The figures known on Earth, with or without names: undistorted in the Sun's sky, stretched out of shape elsewhere because their stars are at very different distances. Lines longer than 30 degrees are fainter |
 | Show where our Sun is | Ring and label; off = plain sky. The line below tells where the Sun is now |
@@ -81,9 +84,13 @@ Night sky:
   size of the disc depends only on the temperature: 0.17 degrees for Vega, 1.3 for Barnard's Star, 0.5 for our Sun. The
   temperature is estimated from the colour; red dwarfs come out up to 15 % too hot and therefore somewhat small.
 - Daylight: the sky's colour follows from that of the star (deep blue at Sirius, pale grey-green at Barnard's Star), its
-  brightness is staged. No clouds, no landscape, no second sun in double systems. The view at our Sun has no daylight.
+  brightness is staged. No clouds, no landscape. The view at our Sun has no daylight.
+- Second stars: real orbits at today's date, also in the time-lapse. The planet circles the brighter star, at Capella both.
+  Alpha Centauri B is now as bright as about 500 full Moons and turns the night into a dim day; Capella shows two suns up to
+  3.5 degrees apart; the others are points of about half to one and a half full Moons. How bright they look is staged. At 54
+  degrees north 61 Cygni B does not rise at present.
 - Constellation lines to the host star are missing: from Vega, Lyra has no Vega.
-- Left out: the host star (unless switched on) and companions within 0.1 light-years, planets, dimming by dust between the systems.
+- Left out: the host star and its companions within 0.1 light-years (unless switched on), planets, dimming by dust between the systems.
 - Uncertain: how bright companions further out than that are, for example in the sky of Capella.
 - Brightness is compressed, otherwise only a few stars would be visible on a monitor.
 - The Milky Way is in the right place, but its clouds are invented.

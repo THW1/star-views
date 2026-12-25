@@ -16,6 +16,7 @@ import QtQuick.Window
 import "../code/sky.mjs" as Sky
 import "../code/systems.mjs" as Systems
 import "../code/figures.mjs" as Figures
+import "../code/twins.mjs" as Twins
 
 Rectangle {
     id: root
@@ -28,6 +29,7 @@ Rectangle {
     property real longitude: 10
     property bool markSun: true
     property int hostStar: 0            // 0 not shown, 1 in a dark sky, 2 with daylight
+    property int secondStar: 0          // with a host star: 0 not shown, 1 shown, 2 in daylight mode it also lights up the night
     property bool lapse: false
     property int lapseHours: 24         // length of a run
     property int lapseSpan: 50000       // years before and after today
@@ -60,9 +62,14 @@ Rectangle {
 
     // The host star; looking at our Sun there is no horizon, hence no day either
     readonly property int hostMode: hostStar === 2 && direction === Sky.AT_SUN && ahead ? 1 : hostStar
-    readonly property var hostAt: Sky.sunlight(time)
+    readonly property var pair: hostStar && secondStar && Twins.known(host.id) ? Twins.pair(host, time) : null
+    readonly property var hostAt: pair ? pair.host : Sky.sunlight(time)
     readonly property real hostHeight: Sky.altAz(time, latitude, longitude, hostAt)[0]
-    readonly property real starlight: hostMode === 2 ? Sky.darkness(hostHeight) : 1
+    readonly property real starlight: hostMode === 2 ? Sky.darkness(Math.max(hostHeight, pairGlow)) : 1
+    readonly property real pairHeight: pair ? Sky.altAz(time, latitude, longitude, pair.second)[0] : -90
+    readonly property real pairGlow: pair && hostMode === 2 && secondStar === 2 ? Twins.glow(pairHeight, pair.light) : -90
+    // Real brightness spans a factor of a million; the full Moon would be at 0.19 of the Sun
+    readonly property real pairStrength: pair ? Math.pow(pair.light, 0.13) : 0
 
     Timer {
         running: root.visible && root.fixedTime <= 0
@@ -93,11 +100,16 @@ Rectangle {
         property vector4d camRight: v4(root.cam.right, Sky.TAN_V)
         property vector4d camUp: v4(root.cam.up, width / Math.max(1, height))
         property vector4d camFwd: v4(root.cam.fwd, root.px.height)
-        property vector4d options: Qt.vector4d(root.lapse ? 0 : 1, root.hostMode, root.starlight, 0)
-        property vector4d host: v4(root.hostAt, Sky.discRadius(root.host.kelvin))
+        property vector4d options: Qt.vector4d(root.lapse ? 0 : 1, root.hostMode, root.starlight, root.pairStrength)
+        property vector4d host: v4(root.hostAt, root.pair?.hostRadius ?? Sky.discRadius(root.host.kelvin))
         // Looking at our Sun: always "risen", as there is no horizon
-        property vector4d hostLight: v4(Sky.lightColour(root.host.kelvin), root.direction === Sky.AT_SUN && root.ahead ? 1 : Math.sin(root.hostHeight*Math.PI/180))
-        property vector4d zenith: v4(Sky.zenith(root.time, root.latitude, root.longitude), 0)
+        function lift(height) { return root.direction === Sky.AT_SUN && root.ahead ? 1 : Math.sin(height*Math.PI/180); }
+        property vector4d hostLight: v4(Sky.lightColour(root.host.kelvin), lift(root.hostHeight))
+        property vector4d zenith: v4(Sky.zenith(root.time, root.latitude, root.longitude), Sky.skyLevel(root.hostHeight))
+        // Most second stars are mere points: then a dot, larger than those of the stars around it
+        property vector4d twin: root.pair ? v4(root.pair.second, Math.max(root.pair.radius, 0.0007 + 0.002*root.pairStrength)) : Qt.vector4d(0, 0, 1, 0)
+        property vector4d twinLight: root.pair ? v4(Sky.lightColour(root.pair.kelvin), lift(root.pairHeight)) : Qt.vector4d(1, 1, 1, 0)
+        property vector4d glow: Qt.vector4d(Sky.skyLevel(root.pairGlow), 0, 0, 0)
         fragmentShader: "../shaders/sky.frag.qsb"
     }
 

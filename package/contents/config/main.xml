@@ -13,6 +13,7 @@
     <entry name="Latitude" type="Int"><label>Degrees north</label><default>54</default><min>-90</min><max>90</max></entry>
     <entry name="Longitude" type="Int"><label>Degrees east</label><default>10</default><min>-180</min><max>180</max></entry>
     <entry name="HostStar" type="Int"><label>0 not shown, 1 in a dark sky, 2 with daylight</label><default>0</default><min>0</min><max>2</max></entry>
+    <entry name="SecondStar" type="Int"><label>Only with a host star: 0 not shown, 1 shown, 2 with daylight it also lights up the night</label><default>0</default><min>0</min><max>2</max></entry>
     <entry name="Lapse" type="Bool"><label>Time-lapse, in both views</label><default>false</default></entry>
     <entry name="LapseHours" type="Int"><label>Length of a run; must divide 24</label><default>24</default><min>1</min><max>24</max></entry>
     <entry name="LapseSpan" type="Int"><label>Years before and after today</label><default>50000</default><min>1000</min><max>100000</max></entry>

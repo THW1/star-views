@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # === CONTEXT ===
-# Purpose:     Check the host star: place, size, and what it does to the sky in its two forms.
+# Purpose:     Check the host star and the second suns: place, size, and what they do to the sky.
 # Decisions:   Reference heights and azimuths of the Sun at 54 N 10 E come from astropy, stored as numbers. Published
 #              temperatures: K. Wik, University of Utah, table "nearest and brightest stars".
+#              Second suns: Alpha Centauri B as measured in 2016 (Kervella et al., A&A 594, A107, table A.1), 61 Cygni B
+#              from the catalogue's places for 2000, Sirius B's largest separation of 11.33" in 2023 (Wikipedia).
 # Constraints: As tests/test_sky.py; run it with QT_SCALE_FACTOR=1.5 as well.
 # === END CONTEXT ===
 import datetime as dt, pathlib, time
@@ -70,4 +72,43 @@ for mode in (1, 2): assert np.abs(shot(night, hostStar=mode)[0] - shot(night)[0]
 assert shot(noon, hostStar=2, direction=4)[2] == 1 and shot(noon, hostStar=2, direction=4)[3] == 1
 # The Sun itself has no such view and looks south, with daylight
 assert shot(noon, hostStar=2, direction=4, system="sun")[2] == 2
+
+# Second suns. Seen from Earth they must be where they have been measured: position angle and separation in arcseconds
+twins = js.importModule(str(root/"package/contents/code/twins.mjs")); assert not twins.isError(), twins.toString()
+table = js.importModule(str(root/"package/contents/code/systems.mjs")).property("SYSTEMS")
+system = {s["id"]: table.property(i) for i, s in enumerate(table.toVariant())}
+year = lambda y: ((y - 2000)*365.25 + 10957.5)*86400000
+
+def apparent(sid, y):
+    b, a = np.array(twins.property("orbit").call([system[sid], year(y)]).toVariant()), np.array(systems[sid]["pos"])
+    d = np.linalg.norm(a); s = a/d; east = np.cross([0, 0, 1], s); east /= np.linalg.norm(east)
+    n, e = b @ np.cross(s, east), b @ east
+    return np.degrees(np.arctan2(e, n)) % 360, np.hypot(n, e)/(d/3.26156)
+for sid, y, pa, sep in (("alpha-centauri", 2016.1893, 305.19, 4.013), ("61-cygni", 2000, 149.7, 30.7), ("sirius", 2023, None, 11.33)):
+    got = apparent(sid, y); print(f"{sid} B in {y}: {got[0]:.1f} deg, {got[1]:.2f} arcsec, measured {pa}, {sep}")
+    assert (pa is None or abs(got[0] - pa) < 1) and abs(got[1]/sep - 1) < 0.01
+pair = lambda sid, t: twins.property("pair").call([system[sid], ms(t)]).toVariant()
+angle = lambda p: np.degrees(np.arccos(np.dot(p["host"], p["second"])))
+apart = [angle(pair("capella", f"2026-{m:02d}-{d:02d}T12:00")) for m in range(1, 13) for d in (5, 15, 25)]
+print(f"Capella: {min(apart):.1f} to {max(apart):.1f} deg apart"); assert max(apart) < 3.6 and max(apart) > 3
+moons = {sid: pair(sid, noon)["light"]/10**(-0.4*(26.74 - 12.74)) for sid in ("alpha-centauri", "sirius", "61-cygni", "procyon")}
+print("full Moons:", {k: round(float(v), 1) for k, v in moons.items()})
+assert 150 < moons["alpha-centauri"] < 2100
+assert all(abs(call("equalHeight", h, 1) - h) < 1e-6 for h in (-15, -3, 5, 50)) and -8 < call("equalHeight", 50, 1e-5) < -5
+
+# In the picture, at midnight in June, when Alpha Centauri B stands in the south
+june = "2026-06-20T22:00"; settings = dict(system="alpha-centauri", hostStar=1)
+b, *_ = shot(june, **settings, secondStar=1); alone, cam, *_ = shot(june, **settings)
+at = np.array(call("project", cam, pair("alpha-centauri", june)["second"], w/h))*[w, h]
+gain = (b - alone).sum(axis=2); y, x = np.argwhere(gain > 0.9*gain.max()).mean(axis=0) + 0.5
+print(f"Alpha Centauri B at ({x:.1f}, {y:.1f}), expected ({at[0]:.1f}, {at[1]:.1f})"); assert np.hypot(x - at[0], y - at[1]) < 1.5
+far = np.hypot(*np.meshgrid(np.arange(w) - x, np.arange(h) - y)) > 0.4*h
+assert points(b) > 0.95*points(alone)                                                      # the sky stays dark
+glowing, *_, light = shot(june, **{**settings, "hostStar": 2}, secondStar=2)
+unlit, *_, full = shot(june, **{**settings, "hostStar": 2}, secondStar=1)
+print(f"starlight {light:.2f} with its light, {full:.2f} without; sky {glowing[h//3, w//4].tolist()}, {unlit[h//3, w//4].tolist()}")
+assert light < 0.05 and points(glowing) == 0 and points(unlit) > 0.5*points(alone) and glowing[h//3, w//4].min() > 40
+# Never without a host star, never in a system without a companion
+assert np.array_equal(shot(june, system="alpha-centauri", secondStar=2)[0], shot(june, system="alpha-centauri")[0])
+assert np.array_equal(shot(noon, hostStar=1, secondStar=2)[0], shot(noon, hostStar=1)[0])
 print("all passed")

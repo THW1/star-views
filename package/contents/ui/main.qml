@@ -24,6 +24,7 @@ WallpaperItem {
             latitude: root.configuration.Latitude
             longitude: root.configuration.Longitude
             hostStar: root.configuration.HostStar
+            secondStar: root.configuration.SecondStar
             lapse: root.configuration.Lapse
             lapseHours: root.configuration.LapseHours
             lapseSpan: root.configuration.LapseSpan
