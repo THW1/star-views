@@ -72,6 +72,12 @@ export function lapse(ms, zone, hours, span) {
     return { years: (2*phase - 1)*span, edge: Math.min(phase, 1 - phase)*hours*3600 };
 }
 
+/** Text for it, to the nearest century. */
+export function yearText(years) {
+    const about = `${Math.round(Math.abs(years)/100)*100}`.replace(/\B(?=(\d{3})+$)/g, ",");
+    return about === "0" ? "today" : years > 0 ? `in ${about} years` : `${about} years ago`;
+}
+
 /** Place of a system in light-years after so many years. */
 export function place(system, years) { return system.pos.map((v, i) => v + system.vel[i]*years/1000); }
 

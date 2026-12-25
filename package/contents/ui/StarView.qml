@@ -151,10 +151,7 @@ Rectangle {
 
     Text {
         readonly property string name: root.system === "tour" && root.showName ? "Sky of " + root.host.name : ""
-        readonly property int about: Math.round(Math.abs(root.epoch.years) / 100) * 100
-        readonly property string year: !root.lapse || !root.showYear ? "" : about === 0 ? "today"
-                                     : root.epoch.years > 0 ? "in " + about.toLocaleString(Qt.locale("en"), "f", 0) + " years"
-                                     : about.toLocaleString(Qt.locale("en"), "f", 0) + " years ago"
+        readonly property string year: root.lapse && root.showYear ? Sky.yearText(root.epoch.years) : ""
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: root.height / 30; bottomMargin: root.height / 12 }     // clear of a panel
         text: [name, year].filter(t => t).join(", ")
         color: "#90c8d4e4"; font.pixelSize: Math.max(12, root.height / 60)

@@ -5,7 +5,7 @@
 # Usage:       render.py out.png WxH system north|east|south|west|at-sun 2026-12-24T22:00 [latitude] [nomark] [lines]
 #                        [lapse:YEARS] (runs of 24 h, so noon is today and 18:00 half of YEARS ahead)
 #                        [star|day] (host star in a dark sky or with daylight)
-#              render.py out.png WxH map 50|100|200 2026-12-24T22:00 [grid] [plain] [zoom]
+#              render.py out.png WxH map 50|100|200 2026-12-24T22:00 [grid] [plain] [zoom] [lapse:YEARS]
 #              Several jobs: separate them with "--".
 # === END CONTEXT ===
 import datetime as dt, pathlib, sys, time
@@ -24,14 +24,15 @@ for a in sys.argv[1:]:
 for out, size, system, direction, when, *rest in jobs:
     v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(*map(int, size.split("x")))
     time_ms = dt.datetime.fromisoformat(when).timestamp()*1000
+    lapse = {"lapse": any(r.startswith("lapse") for r in rest), "lapseSpan": next((int(r[6:]) for r in rest if r.startswith("lapse")), 1000)}
     if system == "map":
         aids = "plain" not in rest
         v.setInitialProperties({"fixedTime": time_ms, "lightYears": int(direction), "grid": "grid" in rest, "zoom": next((int(r) for r in rest if r.isdigit()), 1), "rings": aids,
-                                "stems": aids, "labels": aids, "markSun": aids})
+                                "stems": aids, "labels": aids, "markSun": aids, **lapse})
     else: v.setInitialProperties({"system": system, "direction": ["north", "east", "south", "west", "at-sun"].index(direction),
         "fixedTime": time_ms, "markSun": "nomark" not in rest,
         "latitude": next((float(r) for r in rest if r.lstrip("-").isdigit()), 54.0), "constellations": "lines" in rest, "hostStar": 1 if "star" in rest else 2 if "day" in rest else 0,
-        "lapse": any(r.startswith("lapse") for r in rest), "lapseSpan": next((int(r[6:]) for r in rest if r.startswith("lapse")), 1000)})
+        **lapse})
     v.setSource(QUrl.fromLocalFile(str(ui / ("VolumeMap.qml" if system == "map" else "StarView.qml")))); v.show()
     end = time.time() + 30
     while not v.rootObject().property("ready") and time.time() < end: app.processEvents()

@@ -133,13 +133,12 @@ Kirigami.FormLayout {
     }
     QQC2.CheckBox {
         id: lapse
-        visible: !root.map
         Kirigami.FormData.label: "Time-lapse:"
         text: "Let the stars move"
     }
     QQC2.ComboBox {
         readonly property var spans: [10000, 50000, 100000]
-        visible: !root.map && lapse.checked
+        visible: lapse.checked
         Kirigami.FormData.label: "From and to:"
         model: ["10,000 years ago and ahead", "50,000 years ago and ahead", "100,000 years ago and ahead"]
         currentIndex: Math.max(0, spans.indexOf(root.cfg_LapseSpan))
@@ -147,13 +146,13 @@ Kirigami.FormLayout {
     }
     QQC2.ComboBox {
         readonly property var runs: [1, 4, 24]
-        visible: !root.map && lapse.checked
+        visible: lapse.checked
         Kirigami.FormData.label: "One run takes:"
         model: ["1 hour", "4 hours", "24 hours"]
         currentIndex: Math.max(0, runs.indexOf(root.cfg_LapseHours))
         onActivated: index => root.cfg_LapseHours = runs[index]
     }
-    QQC2.CheckBox { id: showYear; visible: !root.map && lapse.checked; text: "Show the year" }
+    QQC2.CheckBox { id: showYear; visible: lapse.checked; text: "Show the year" }
     QQC2.CheckBox {
         id: lines
         visible: !root.map

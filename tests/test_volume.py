@@ -16,7 +16,7 @@ app = QGuiApplication([])
 js = QJSEngine()
 volume = js.importModule(str(root/"package/contents/code/volume.mjs"))
 assert not volume.isError(), volume.toString()
-stars = volume.property("visible").call([200]).toVariant()
+stars = volume.property("visible").call([200, 0]).toVariant()
 
 # Directions and distances
 for name, lon, lat, ly in [("Sirius", 227.23, -8.89, 8.6), ("Vega", 67.45, 19.24, 25.0), ("Arcturus", 15.05, 69.11, 36.7),
@@ -77,4 +77,20 @@ assert np.count_nonzero(np.abs(shot(**off, zoom=4) - plain).max(axis=2) > 8) > 1
 for aid in off:
     changed = np.count_nonzero(np.abs(shot(**{**off, aid: True}) - plain).max(axis=2) > 8)
     print(f"{aid}: {changed} pixels"); assert changed > 20
+
+# Time-lapse: Barnard's Star comes closest to the Sun (3.75 light-years) around the year 11,800; members of a group stay together
+where = lambda name, years, radius=100: next((np.array(s[:3]) for s in volume.property("visible").call([radius, years]).toVariant() if s[5] == name), None)
+years = np.arange(0, 20000, 100); r = [np.linalg.norm(where("Barnard's Star", float(y))) for y in years]
+print(f"Barnard's Star: closest in {years[np.argmin(r)]} years at {min(r):.2f} light-years")
+assert abs(years[np.argmin(r)] - 9800) < 400 and abs(min(r) - 3.75) < 0.1
+for y in (-100000, -30000, 30000, 100000):
+    then = volume.property("visible").call([100, y]).toVariant(); d = [np.linalg.norm(s[:3]) for s in then]
+    print(f"{y} years: {len(then)} stars"); assert len(then) > 0.94*3518 and max(d) <= 100 and [s[3] for s in then] == sorted(s[3] for s in then)
+    assert all(0 <= s[6] <= 1 for s in then)
+noon = 1798196400000.0             # 2026-12-25 12:00 in Berlin: the middle of a run of 24 hours, that is today
+import os; os.environ["TZ"] = "Europe/Berlin"; time.tzset()
+assert np.abs(shot(**off, fixedTime=noon, lapse=True, showYear=False) - shot(**off, fixedTime=noon)).max() <= 2
+later = dict(fixedTime=noon + 6*3600000)
+assert np.count_nonzero(np.abs(shot(**off, **later, lapse=True, showYear=False) - shot(**off, **later)).max(axis=2) > 8) > 1000
+assert shot(**off, fixedTime=noon + 12*3600000 - 1000, lapse=True).max() == 0, "the jump is not covered"
 print("all passed")

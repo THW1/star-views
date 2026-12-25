@@ -1,4 +1,4 @@
-# Star Views 0.7
+# Star Views 0.8
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -14,6 +14,8 @@ from nearby star systems, and a map of the stars around the Sun. Sister project 
 ![Map of the stars within 100 light-years](examples/map-100.jpg)
 
 ![The same map, four times closer to the Sun](examples/map-100-zoom4.jpg)
+
+![And in 50,000 years](examples/map-in-50000-years.jpg)
 
 ## Install
 
@@ -54,6 +56,7 @@ at our Sun: that view ignores the horizon, so it always works.
 | Radius | 50, 100 or 200 light-years. At 200 only the 4,000 most luminous of the stars are drawn |
 | Zoom towards the Sun | Whole map, 2x, 4x, 8x. The camera moves closer; the rest of the map stays behind the near stars, and what lies behind the camera is left out |
 | Turns per day | 1-12. More turns need more redraws: 12 cost about ten times the computing time of 1 |
+| Time-lapse | Off by default; the same setting as for the night sky, see there. The stars move past the Sun, which stays in the centre |
 | Show where our Sun is | Ring and name in the centre |
 | Distance rings | Circles around the Sun in the plane of the galaxy, and the direction of the galactic centre |
 | Grid | Square grid in the same plane |
@@ -90,7 +93,10 @@ Star map:
 - Real: positions, luminosity and colours of 3,518 stars and systems within 100 light-years. Stars closer together than
   half a light-year are one dot.
 - Incomplete: many faint red dwarfs are missing, the more the further out. The middle therefore looks denser than it is.
-- The slow turn is only for show, the stars do not move.
+- The slow turn is only for show.
+- Time-lapse: real velocities in straight lines, relative to the Sun. Stars that leave the map fade out at its edge, others
+  come in. Of the faint ones fewer are known further out, so the map loses up to 4 % of its stars towards the ends of a run.
+  About one star in seven has no measured speed towards or away from us and moves only sideways.
 
 ## Star data
 
@@ -119,7 +125,7 @@ that is visible from any system up to 50 light-years away. Afterwards update the
     python3 tests/test_motion.py
     python3 tests/test_host.py
     python3 tests/render.py out.png 1920x1080 vega south 2026-12-25T23:00
-    python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid 4
+    python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid 4 lapse:50000
 
 ## Licence
 

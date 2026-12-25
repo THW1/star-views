@@ -44,6 +44,10 @@ WallpaperItem {
             stems: root.aids && root.configuration.Stems
             labels: root.aids && root.configuration.Labels
             markSun: root.aids && root.configuration.MarkSun
+            lapse: root.configuration.Lapse
+            lapseHours: root.configuration.LapseHours
+            lapseSpan: root.configuration.LapseSpan
+            showYear: root.configuration.ShowYear
         }
     }
 }

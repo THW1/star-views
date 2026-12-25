@@ -21,17 +21,29 @@ const DISTANCE = 3.0;                   // of the camera from the Sun at zoom 1,
 const NEAR = 0.35;                      // nearest visible depth, as a part of the camera's distance from the Sun
 const SIZE = 0.52;                      // map radius on screen, in picture heights
 const COUNT = 4000;                     // stars drawn at most, also in tools/make_volume.py
+const EDGE = 0.03;                      // moving stars fade in and out in this outer part of the map
 const BRIGHT = 80;                      // so many of the brightest get a stem and a label; more is a thicket
 
 /** Turn of the map in rad for a time in ms since 1970. */
 export function turn(ms, turnsPerDay) { return (ms / 86400000 * turnsPerDay % 1) * 2 * Math.PI; }
 
-/** Largest speed of a star in pixels per second. */
+/** Largest speed of a star in pixels per second, from the turning alone. */
 export function speed(turnsPerDay, height, zoom) {
     return turnsPerDay * 2*Math.PI/86400 * SIZE*height * (zoom === 1 ? DISTANCE/(DISTANCE - 1) : 3.6);     // 3.6: found by trying
 }
 
-export function visible(radius) { return STARS.filter(s => Math.hypot(s[0], s[1], s[2]) <= radius).slice(0, COUNT); }
+/** Speed from its own motion, for a star of 50 km/s, faster than two of three; years = in one second of the time-lapse. */
+export function drift(years, radius, height, zoom) { return years * 0.00017/radius * SIZE*height * zoom*DISTANCE/(DISTANCE - 1); }
+
+/** The stars of the map so many years from today, each as in STARS with its place at that time, and how far it has faded in. */
+export function visible(radius, years) {
+    const t = years/1000, out = [];
+    for (let i = 0; i < STARS.length && out.length < COUNT; i++) {
+        const s = STARS[i], x = s[0] + s[6]*t, y = s[1] + s[7]*t, z = s[2] + s[8]*t, r = Math.sqrt(x*x + y*y + z*z);
+        if (r <= radius) out.push([x, y, z, s[3], s[4], s[5], t ? Math.min(1, (1 - r/radius)/EDGE) : 1]);
+    }
+    return out;
+}
 
 /**
  * Returns a function: position in light-years -> [x, y in pixels, scale (1 at the Sun), nearness 0..1, depth].
@@ -126,7 +138,7 @@ export function draw(ctx, width, height, angle, radius, zoom, stars, show) {
         const [x, y, scale, near, depth] = placed[i], m = stars[i][3];
         if (depth < 0 || x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
         const r = (0.6 + 2.7*Math.pow(10, -0.13*m))*Math.pow(100/radius, 0.3)*Math.sqrt(zoom)*scale*u, rgb = colour(stars[i][4]);
-        const light = Math.min(1, depth*zoom*8)*(0.35 + 0.65*near)*Math.min(1, 0.45 + 0.07*Math.max(0, 11 - m));
+        const light = Math.min(1, depth*zoom*8)*(0.35 + 0.65*near)*Math.min(1, 0.45 + 0.07*Math.max(0, 11 - m))*stars[i][6];
         const disc = (size, alpha) => {
             ctx.fillStyle = `rgba(${rgb},${alpha})`;
             ctx.beginPath(); ctx.arc(x, y, size, 0, 2*Math.PI); ctx.fill();
