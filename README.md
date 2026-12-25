@@ -10,6 +10,8 @@ It is always dark and turns once a day. Sister project of [Solar Views](https://
     git clone https://github.com/THW1/star-views && cd star-views
     kpackagetool6 -t Plasma/Wallpaper -i package       # update: -u instead of -i
 
+The star data are already included as finished sky images, so nothing is downloaded or built here (see "Star data").
+
 - **Background:** right-click the desktop > Desktop and Wallpaper > Wallpaper type "Star Views"
 - **Screensaver:** System Settings > Screen Locking > Appearance, same wallpaper type. It has its own settings.
 - **Test the lock screen safely:** `/usr/libexec/kscreenlocker_greet --testing`
@@ -40,11 +42,19 @@ choose a latitude below about 45 degrees.
 - Brightness is compressed, otherwise only a few stars would be visible on a monitor.
 - The Milky Way is in the right place, but its clouds are invented.
 
-## Add a system
+## Star data
 
-Add a line to `SYSTEMS` in `tools/make_skies.py` (id, name, name in the catalogue's `proper` column) and run
-`./make_skies.sh`. It downloads 28 MB and needs git, python3-numpy and python3-pillow. The star selection of the
-catalogue file is complete for systems up to 50 light-years away.
+`./make_skies.sh` builds the sky images. You need it only to add a system or to check the images; the plugin itself
+never goes online.
+
+1. It downloads one file of the AT-HYG star catalogue (28 MB, fixed version) from GitHub into `.cache`.
+2. `tools/make_skies.py` works out which stars are visible from each system, where and how bright.
+3. It writes one image per system to `package/contents/images` and the list of systems to
+   `package/contents/code/systems.mjs`.
+
+It needs git, python3-numpy and python3-pillow. To add a system, first add a line to `SYSTEMS` in
+`tools/make_skies.py` (id, name, name in the catalogue's `proper` column). The catalogue file holds every AT-HYG star
+that is visible from any system up to 50 light-years away. Afterwards update the plugin with `kpackagetool6 ... -u`.
 
 ## Development
 
