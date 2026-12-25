@@ -1,5 +1,6 @@
 // === CONTEXT ===
-// Purpose:     Plasma entry point; passes the settings to StarView. Used by desktop and lock screen.
+// Purpose:     Plasma entry point; shows the night sky or the star map with the settings. Used by desktop and
+//              lock screen.
 // Constraints: Plasma 6 requires WallpaperItem as root item (the lock screen rejects anything else).
 // Related:     config/main.xml defines the keys, ui/config.qml edits them.
 // === END CONTEXT ===
@@ -8,12 +9,31 @@ import org.kde.plasma.plasmoid
 
 WallpaperItem {
     id: root
-    StarView {
+    readonly property bool aids: !root.configuration.Plain
+    Loader {        // only the chosen view exists
         anchors.fill: parent
-        system: root.configuration.System
-        direction: root.configuration.Direction
-        latitude: root.configuration.Latitude
-        longitude: root.configuration.Longitude
-        markSun: root.configuration.MarkSun
+        sourceComponent: root.configuration.View === 1 ? map : sky
+    }
+    Component {
+        id: sky
+        StarView {
+            system: root.configuration.System
+            direction: root.configuration.Direction
+            latitude: root.configuration.Latitude
+            longitude: root.configuration.Longitude
+            markSun: root.configuration.MarkSun
+        }
+    }
+    Component {
+        id: map
+        VolumeMap {
+            lightYears: root.configuration.MapRadius
+            turnsPerDay: root.configuration.TurnsPerDay
+            grid: root.aids && root.configuration.Grid
+            rings: root.aids && root.configuration.Rings
+            stems: root.aids && root.configuration.Stems
+            labels: root.aids && root.configuration.Labels
+            markSun: root.aids && root.configuration.MarkSun
+        }
     }
 }

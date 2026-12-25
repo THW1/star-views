@@ -1,16 +1,18 @@
-# Star Views 0.2
+# Star Views 0.3
 
-Plasma 6 wallpaper that also serves as lock screen: the naked-eye night sky as seen from nearby star systems.
-It is always dark and turns once a day. Sister project of [Solar Views](https://github.com/THW1/solar-views).
+Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
+from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
 
 ![The sky of Alpha Centauri with our Sun in Cassiopeia](examples/alpha-centauri.jpg)
+
+![Map of the stars within 100 light-years](examples/map-100.jpg)
 
 ## Install
 
     git clone https://github.com/THW1/star-views && cd star-views
     kpackagetool6 -t Plasma/Wallpaper -i package       # update: -u instead of -i
 
-The star data are already included as finished sky images, so nothing is downloaded or built here (see "Star data").
+The star data are already included, so nothing is downloaded or built here (see "Star data").
 
 - **Background:** right-click the desktop > Desktop and Wallpaper > Wallpaper type "Star Views"
 - **Screensaver:** System Settings > Screen Locking > Appearance, same wallpaper type. It has its own settings.
@@ -19,7 +21,7 @@ The star data are already included as finished sky images, so nothing is downloa
 
 If the picture does not change after an update: `systemctl --user restart plasma-plasmashell`.
 
-## Settings
+## Settings: night sky
 
 | Setting | Meaning |
 |---|---|
@@ -32,7 +34,24 @@ At 54 degrees north the Sun never sets in the sky of Alpha Centauri (look north;
 hours), climbs to 17 degrees in that of Arcturus (look south) and never rises in that of Vega. To see it from Vega,
 choose a latitude below about 45 degrees, or look at our Sun: that view ignores the horizon, so it always works.
 
+## Settings: star map
+
+| Setting | Meaning |
+|---|---|
+| Radius | 50, 100 or 200 light-years. At 200 only the 4,000 most luminous of the stars are drawn |
+| Turns per day | 1-12. More turns need more redraws: 12 cost about ten times the computing time of 1 |
+| Show where our Sun is | Ring and name in the centre |
+| Distance rings | Circles around the Sun in the plane of the galaxy, and the direction of the galactic centre |
+| Grid | Square grid in the same plane |
+| Stems | From the 80 most luminous stars to the plane: blue = star above it (galactic north), orange = below |
+| Names | Of the most luminous and the nearest stars, where there is room |
+| Plain map | Hides all of these at once |
+
+Larger dots are more luminous or closer to the viewer; stars at the back are dimmer.
+
 ## What is real, what is not
+
+Night sky:
 
 - Real: directions, brightness and colours of about 8,800 stars per sky, computed from measured distances.
 - The sky turns in 23 h 56 min, as on Earth, so the stars at a given hour change over the year.
@@ -42,15 +61,23 @@ choose a latitude below about 45 degrees, or look at our Sun: that view ignores 
 - Brightness is compressed, otherwise only a few stars would be visible on a monitor.
 - The Milky Way is in the right place, but its clouds are invented.
 
+Star map:
+
+- Real: positions, luminosity and colours of 3,518 stars and systems within 100 light-years. Stars closer together than
+  half a light-year are one dot.
+- Incomplete: many faint red dwarfs are missing, the more the further out. The middle therefore looks denser than it is.
+- The slow turn is only for show, the stars do not move.
+
 ## Star data
 
-`./make_skies.sh` builds the sky images. You need it only to add a system or to check the images; the plugin itself
+`./make_skies.sh` builds the sky images and the star list of the map. You need it only to add a system or to check the images; the plugin itself
 never goes online.
 
 1. It downloads one file of the AT-HYG star catalogue (28 MB, fixed version) from GitHub into `.cache`.
 2. `tools/make_skies.py` works out which stars are visible from each system, where and how bright.
 3. It writes one image per system to `package/contents/images` and the list of systems to
    `package/contents/code/systems.mjs`.
+4. `tools/make_volume.py` writes the stars of the map to `package/contents/code/stars.mjs`.
 
 It needs git, python3-numpy and python3-pillow. To add a system, first add a line to `SYSTEMS` in
 `tools/make_skies.py` (id, name, name in the catalogue's `proper` column). The catalogue file holds every AT-HYG star
@@ -60,12 +87,14 @@ that is visible from any system up to 50 light-years away. Afterwards update the
 
     ./build.sh                                    # after editing shaders-src/
     python3 tests/test_sky.py                     # needs PySide6; without a GPU see its header
+    python3 tests/test_volume.py
     python3 tests/render.py out.png 1920x1080 vega south 2026-12-25T23:00
+    python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid
 
 ## Licence
 
 - **Code:** [MIT](LICENSE).
-- **Star data:** the sky images in `package/contents/images`, `package/contents/code/systems.mjs` and the pictures in
-  `examples` are derived from the [AT-HYG database](https://github.com/astronexus/ATHYG-Database) v3.2 by David Nash
+- **Star data:** the sky images in `package/contents/images`, `systems.mjs` and `stars.mjs` in
+  `package/contents/code` and the pictures in `examples` are derived from the [AT-HYG database](https://github.com/astronexus/ATHYG-Database) v3.2 by David Nash
   and are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT. Gaia data in it: credit
   ESA/Gaia/DPAC. Read the note on commercial use in [CREDITS](package/contents/images/CREDITS).

@@ -2,12 +2,12 @@
     "KPackageStructure": "Plasma/Wallpaper",
     "KPlugin": {
         "Authors": [ { "Name": "Thomas Hartmann" } ],
-        "Description": "The night sky as seen from nearby star systems, turning once a day",
+        "Description": "The night sky of nearby star systems, or a map of the stars around the Sun, turning once a day",
         "Icon": "preferences-desktop-wallpaper",
         "Id": "io.github.thw1.starviews",
         "License": "MIT",
         "Name": "Star Views",
-        "Version": "0.2.0"
+        "Version": "0.3.0"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"
 }

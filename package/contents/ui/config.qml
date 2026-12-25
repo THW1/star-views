@@ -14,11 +14,21 @@ Kirigami.FormLayout {
     twinFormLayouts: parentLayout
     property alias formLayout: root
 
+    property alias cfg_View: view.currentIndex
     property string cfg_System
     property alias cfg_Direction: direction.currentIndex
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
     property alias cfg_MarkSun: markSun.checked
+    property int cfg_MapRadius
+    property alias cfg_TurnsPerDay: turns.value
+    property alias cfg_Rings: rings.checked
+    property alias cfg_Grid: grid.checked
+    property alias cfg_Stems: stems.checked
+    property alias cfg_Labels: labels.checked
+    property alias cfg_Plain: plain.checked
+
+    readonly property bool map: view.currentIndex === 1
 
     readonly property var sun: Systems.SYSTEMS.find(s => s.id === cfg_System)?.sun      // none for the Sun itself
     property double now: Date.now()
@@ -38,6 +48,12 @@ Kirigami.FormLayout {
     }
 
     QQC2.ComboBox {
+        id: view
+        Kirigami.FormData.label: "View:"
+        model: ["Night sky", "Star map"]
+    }
+    QQC2.ComboBox {
+        visible: !root.map
         Kirigami.FormData.label: "Sky seen from:"
         model: Systems.SYSTEMS.map(s => s.name)
         currentIndex: Math.max(0, Systems.SYSTEMS.findIndex(s => s.id === root.cfg_System))     // unknown: first, as in StarView
@@ -45,28 +61,57 @@ Kirigami.FormLayout {
     }
     QQC2.ComboBox {
         id: direction
+        visible: !root.map
         Kirigami.FormData.label: "Looking:"
         model: ["North", "East", "South", "West", "At our Sun"]
     }
     QQC2.SpinBox {
         id: latitude
+        visible: !root.map
         Kirigami.FormData.label: "Latitude (° north):"
         enabled: direction.currentIndex !== Sky.AT_SUN || !root.sun
         from: -90; to: 90
     }
     QQC2.SpinBox {
         id: longitude
+        visible: !root.map
         Kirigami.FormData.label: "Longitude (° east):"
         from: -180; to: 180
+    }
+    QQC2.ComboBox {
+        readonly property var radii: [50, 100, 200]
+        visible: root.map
+        Kirigami.FormData.label: "Radius:"
+        model: radii.map(r => r + " light-years")
+        currentIndex: Math.max(0, radii.indexOf(root.cfg_MapRadius))
+        onActivated: index => root.cfg_MapRadius = radii[index]
+    }
+    QQC2.SpinBox {
+        id: turns
+        visible: root.map
+        Kirigami.FormData.label: "Turns per day:"
+        from: 1; to: 12
     }
     QQC2.CheckBox {
         id: markSun
         Kirigami.FormData.label: "Marker:"
         text: "Show where our Sun is"
+        enabled: !root.map || !plain.checked
     }
     QQC2.Label {
+        visible: !root.map
         Kirigami.FormData.label: "Our Sun now:"
         text: !root.sun ? "this is its own sky" + (direction.currentIndex === Sky.AT_SUN ? ", so the view is south" : "")
             : direction.currentIndex === Sky.AT_SUN ? "in the centre, the sky turns around it" : root.sunText()
     }
+    QQC2.CheckBox {
+        id: plain
+        visible: root.map
+        Kirigami.FormData.label: "Aids:"
+        text: "Plain map, stars only"
+    }
+    QQC2.CheckBox { id: rings; visible: root.map; enabled: !plain.checked; text: "Distance rings" }
+    QQC2.CheckBox { id: grid; visible: root.map; enabled: !plain.checked; text: "Grid in the galactic plane" }
+    QQC2.CheckBox { id: stems; visible: root.map; enabled: !plain.checked; text: "Stems from bright stars to the plane" }
+    QQC2.CheckBox { id: labels; visible: root.map; enabled: !plain.checked; text: "Names" }
 }

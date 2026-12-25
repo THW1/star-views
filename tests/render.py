@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # === CONTEXT ===
-# Purpose:     Render StarView.qml to a picture at given local times; also prints frame times.
+# Purpose:     Render StarView.qml or VolumeMap.qml to a picture at given local times; also prints frame times.
 # Constraints: Needs PySide6 and an OpenGL driver (software Mesa is enough, just slow).
 # Usage:       render.py out.png WxH system north|east|south|west|at-sun 2026-12-24T22:00 [latitude] [nomark]
+#              render.py out.png WxH map 50|100|200 2026-12-24T22:00 [grid] [plain]
 #              Several jobs: separate them with "--".
 # === END CONTEXT ===
 import datetime as dt, pathlib, sys, time
@@ -13,17 +14,22 @@ from PySide6.QtQuick import QQuickView
 errors = []
 qInstallMessageHandler(lambda t, c, m: (errors.append(m), print("QT:", m, file=sys.stderr)))
 app = QGuiApplication(sys.argv[:1])
-qml = pathlib.Path(__file__).parent.parent / "package/contents/ui/StarView.qml"
+ui = pathlib.Path(__file__).parent.parent / "package/contents/ui"
 jobs = [[]]
 for a in sys.argv[1:]:
     if a == "--": jobs.append([])
     else: jobs[-1].append(a)
 for out, size, system, direction, when, *rest in jobs:
     v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(*map(int, size.split("x")))
-    v.setInitialProperties({"system": system, "direction": ["north", "east", "south", "west", "at-sun"].index(direction),
-        "fixedTime": dt.datetime.fromisoformat(when).timestamp()*1000, "markSun": "nomark" not in rest,
+    time_ms = dt.datetime.fromisoformat(when).timestamp()*1000
+    if system == "map":
+        aids = "plain" not in rest
+        v.setInitialProperties({"fixedTime": time_ms, "lightYears": int(direction), "grid": "grid" in rest, "rings": aids,
+                                "stems": aids, "labels": aids, "markSun": aids})
+    else: v.setInitialProperties({"system": system, "direction": ["north", "east", "south", "west", "at-sun"].index(direction),
+        "fixedTime": time_ms, "markSun": "nomark" not in rest,
         "latitude": next((float(r) for r in rest if r != "nomark"), 54.0)})
-    v.setSource(QUrl.fromLocalFile(str(qml))); v.show()
+    v.setSource(QUrl.fromLocalFile(str(ui / ("VolumeMap.qml" if system == "map" else "StarView.qml")))); v.show()
     end = time.time() + 30
     while not v.rootObject().property("ready") and time.time() < end: app.processEvents()
     v.grabWindow()                                   # first frame includes shader compilation
