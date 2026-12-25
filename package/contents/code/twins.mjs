@@ -1,7 +1,7 @@
 // === CONTEXT ===
 // Purpose:     Second suns: where the companion of a double star stands in the planet's sky, and how bright it is.
 // Decisions:   The planet circles the brighter star, or both at Capella, where the two are too close together for that.
-//              Real orbits at today's date, also in the time-lapse: at its pace the companions would only flicker.
+//              Real orbits at the date of the sky; the time-lapse does not move them, at its pace they would only flicker.
 //              Only for the systems on offer whose companion is within 0.1 light-years (left out of images/*.png).
 // Constraints: Orbits, temperatures, radii and magnitudes as listed in Wikipedia in December 2026, with two corrections
 //              against measured places: 61 Cygni's node is turned by 180 deg (else B stands on the wrong side of A), and

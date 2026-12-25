@@ -20,6 +20,12 @@ Kirigami.FormLayout {
     property alias cfg_TourMinutes: tour.value
     property alias cfg_ShowName: showName.checked
     property alias cfg_Direction: direction.currentIndex
+    property alias cfg_Azimuth: azimuth.value
+    property alias cfg_ViewHeight: viewHeight.value
+    property alias cfg_TimeMode: timeMode.currentIndex
+    property alias cfg_ShiftDays: shiftDays.value
+    property alias cfg_ShiftHours: shiftHours.value
+    property alias cfg_StillAt: stillAt.text
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
     property alias cfg_HostStar: hostStar.currentIndex
@@ -50,17 +56,22 @@ Kirigami.FormLayout {
     property double now: Date.now()
     Timer { interval: 60000; running: root.visible; repeat: true; onTriggered: root.now = Date.now() }
 
-    function sunText() {
+    readonly property double shown: Sky.shownTime(now, timeMode.currentIndex, shiftDays.value, shiftHours.value, stillAt.text)
+    readonly property var pair: host && secondStar.currentIndex > 0 && Twins.known(host.id) ? Twins.pair(host, shown) : null
+
+    function whereIs(dir) {
         const compass = ["north", "north-north-east", "north-east", "east-north-east", "east", "east-south-east", "south-east", "south-south-east",
                          "south", "south-south-west", "south-west", "west-south-west", "west", "west-north-west", "north-west", "north-north-west"];
-        const [alt, az] = Sky.altAz(now, latitude.value, longitude.value, sun);
-        if (alt < 0) return "below the horizon";
-        const place = `${Math.round(alt)}° up in the ${compass[Math.round(az / 22.5) % 16]}`;
-        const seen = [0, 1, 2, 3].filter(d => {
-            const p = Sky.project(Sky.camera(now, latitude.value, longitude.value, d), sun, Screen.width / Screen.height);
+        const [alt, az] = Sky.altAz(shown, latitude.value, longitude.value, dir);
+        const inPicture = cam => {
+            const p = Sky.project(cam, dir, Screen.width / Screen.height);
             return p && p.every(v => v > 0 && v < 1);
-        }).map(d => direction.model[d].toLowerCase());
-        return place + (seen.length ? ", visible when looking " + seen.join(" or ") : ", outside all four views");
+        };
+        const place = alt < 0 ? "below the horizon" : `${Math.round(alt)}° up in the ${compass[Math.round(az / 22.5) % 16]} (${Math.round(az) % 360}°)`;
+        if (inPicture(Sky.view(shown, latitude.value, longitude.value, direction.currentIndex, azimuth.value, viewHeight.value, sun))) return place + ", in the picture";
+        if (alt < 0) return place;
+        const seen = [0, 1, 2, 3].filter(d => inPicture(Sky.camera(shown, latitude.value, longitude.value, d))).map(d => direction.model[d].toLowerCase());
+        return place + (seen.length ? ", visible when looking " + seen.join(" or ") : ", outside the four compass views");
     }
 
     QQC2.ComboBox {
@@ -90,7 +101,49 @@ Kirigami.FormLayout {
         id: direction
         visible: !root.map
         Kirigami.FormData.label: "Looking:"
-        model: ["North", "East", "South", "West", "At our Sun"]
+        model: ["North", "East", "South", "West", "At our Sun", "Own direction"]
+    }
+    QQC2.SpinBox {
+        id: azimuth
+        visible: !root.map && direction.currentIndex === Sky.OWN
+        Kirigami.FormData.label: "Towards (0° north, 90° east):"
+        from: 0; to: 359; stepSize: 5; wrap: true
+    }
+    QQC2.SpinBox {
+        id: viewHeight
+        visible: !root.map && direction.currentIndex === Sky.OWN
+        Kirigami.FormData.label: "Height of the centre (°):"
+        from: 32; to: 90; stepSize: 5
+    }
+    QQC2.ComboBox {
+        id: timeMode
+        visible: !root.map
+        Kirigami.FormData.label: "Time:"
+        model: ["Now", "Shifted", "Stands still"]
+    }
+    QQC2.SpinBox {
+        id: shiftDays
+        visible: !root.map && timeMode.currentIndex === 1
+        Kirigami.FormData.label: "Days ahead (- back):"
+        from: -366; to: 366
+    }
+    QQC2.SpinBox {
+        id: shiftHours
+        visible: !root.map && timeMode.currentIndex === 1
+        Kirigami.FormData.label: "Hours ahead (- back):"
+        from: -23; to: 23
+    }
+    QQC2.TextField {
+        id: stillAt
+        visible: !root.map && timeMode.currentIndex === 2
+        Kirigami.FormData.label: "At:"
+        placeholderText: "2026-06-21 00:00"
+    }
+    QQC2.Label {
+        visible: !root.map && timeMode.currentIndex > 0
+        Kirigami.FormData.label: "The sky shows:"
+        text: timeMode.currentIndex === 2 && isNaN(Sky.parseTime(stillAt.text)) ? "now, as this is not a date and time like 2026-06-21 00:00"
+                                                                               : Qt.formatDateTime(new Date(root.shown), "d MMM yyyy, hh:mm")
     }
     QQC2.SpinBox {
         id: latitude
@@ -178,9 +231,19 @@ Kirigami.FormLayout {
     }
     QQC2.Label {
         visible: !root.map
-        Kirigami.FormData.label: "Our Sun now:"
+        Kirigami.FormData.label: "Our Sun is:"
         text: !root.sun ? "this is its own sky" + (direction.currentIndex === Sky.AT_SUN ? ", so the view is south" : "")
-            : direction.currentIndex === Sky.AT_SUN ? "in the centre, the sky turns around it" : root.sunText()
+            : direction.currentIndex === Sky.AT_SUN ? "in the centre, the sky turns around it" : root.whereIs(root.sun)
+    }
+    QQC2.Label {
+        visible: !root.map && hostStar.currentIndex > 0
+        Kirigami.FormData.label: "Host star is:"
+        text: root.host ? root.whereIs(root.pair?.host ?? Sky.sunlight(root.shown)) : ""
+    }
+    QQC2.Label {
+        visible: !root.map && hostStar.currentIndex > 0 && root.pair !== null
+        Kirigami.FormData.label: "Second star is:"
+        text: root.pair ? root.whereIs(root.pair.second) : ""
     }
     QQC2.CheckBox {
         id: plain

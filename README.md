@@ -1,4 +1,4 @@
-# Star Views 0.9
+# Star Views 0.10
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -40,17 +40,21 @@ If the picture does not change after an update: `systemctl --user restart plasma
 | Sky seen from | Sun (the real sky above you), Alpha Centauri, Barnard's Star, Sirius, Epsilon Eridani, 61 Cygni, Procyon, Tau Ceti, Altair, Vega, Fomalhaut, Pollux, Arcturus, Capella; or a tour through all |
 | Next system every | Tour only: 1-1440 minutes. It follows the clock, so all monitors and the lock screen show the same sky |
 | Show its name | Tour only: name in the lower left corner |
-| Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it |
+| Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it. Own direction: any compass direction, and the centre 32 to 90 degrees up |
+| Time | Now; shifted by up to 366 days and 23 hours, and running on from there; or standing still at a date and time of your choice, which needs next to no computing time. It moves only the sky: tour and time-lapse keep to the real clock |
 | Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
 | Host star | Not shown by default, the sky is always dark. Or it rises and sets at the times of your own Sun, either in a dark sky, as on a world without air, or with daylight and twilight, which hide the stars by day |
 | Second star | Only with a host star, and not shown by default. For Alpha Centauri, Sirius, 61 Cygni, Procyon and Capella. The night stays dark, or, as a further step and only with daylight, the second star lights it up |
 | Time-lapse | Off by default. The stars move: each run goes from 10,000, 50,000 or 100,000 years ago to as many years ahead and takes 1, 4 or 24 hours. Today is in the middle, with 24 hours at noon. The 1-hour run needs clearly more computing time than the others |
 | Constellations | Off by default. The figures known on Earth, with or without names: undistorted in the Sun's sky, stretched out of shape elsewhere because their stars are at very different distances. Lines longer than 30 degrees are fainter |
-| Show where our Sun is | Ring and label; off = plain sky. The line below tells where the Sun is now |
+| Show where our Sun is | Ring and label; off = plain sky. Lines below it tell where our Sun, the host star and the second star are, and whether they are in the picture |
 
 At 54 degrees north the Sun never sets in the sky of Alpha Centauri (look north; it is above the picture for some hours)
-and never rises in those of 61 Cygni, Vega and Capella. To find it, read the line "Our Sun now" in the settings, or look
+and never rises in those of 61 Cygni, Vega and Capella. To find it, read the line "Our Sun is" in the settings, or look
 at our Sun: that view ignores the horizon, so it always works.
+
+The picture of Alpha Centauri B above: sky seen from Alpha Centauri, looking south, time standing still at 2026-06-21 00:00,
+host star "dark sky" and second star "the night stays dark"; or "daylight" and "lights up the night".
 
 ## Settings: star map
 
@@ -85,7 +89,7 @@ Night sky:
   temperature is estimated from the colour; red dwarfs come out up to 15 % too hot and therefore somewhat small.
 - Daylight: the sky's colour follows from that of the star (deep blue at Sirius, pale grey-green at Barnard's Star), its
   brightness is staged. No clouds, no landscape. The view at our Sun has no daylight.
-- Second stars: real orbits at today's date, also in the time-lapse. The planet circles the brighter star, at Capella both.
+- Second stars: real orbits at the date of the sky; the time-lapse does not move them. The planet circles the brighter star, at Capella both.
   Alpha Centauri B is now as bright as about 500 full Moons and turns the night into a dim day; Capella shows two suns up to
   3.5 degrees apart; the others are points of about half to one and a half full Moons. How bright they look is staged. At 54
   degrees north 61 Cygni B does not rise at present.

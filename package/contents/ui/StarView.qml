@@ -6,6 +6,8 @@
 //              In the time-lapse the shader draws only the Milky Way, and MovingStars.qml the stars. The stars then
 //              have a clock of their own: they may need a new picture several times a second, the camera and with
 //              it the shader only every few seconds.
+//              The time setting moves the sky only. Tour and time-lapse keep to the real clock: they would stop with a sky
+//              that stands still.
 // Constraints: ShaderEffect maps uniforms by property name; names must equal those in the shader.
 // Invariants:  The sky image needs smooth: false and mipmap: false (data texture).
 // Related:     code/sky.mjs (camera), code/systems.mjs and images/ (written by tools/make_skies.py)
@@ -25,6 +27,12 @@ Rectangle {
     property int tourMinutes: 60
     property bool showName: true        // in the tour
     property int direction: 2
+    property int azimuth: 180           // these two only for direction Sky.OWN
+    property int viewHeight: 32
+    property int timeMode: 0            // as in Sky.shownTime, with the next three
+    property int shiftDays: 0
+    property int shiftHours: 0
+    property string stillAt: ""
     property real latitude: 54
     property real longitude: 10
     property bool markSun: true
@@ -38,7 +46,7 @@ Rectangle {
     property bool constellationNames: true
     property double fixedTime: 0        // ms since epoch; > 0 freezes the clock (tests)
 
-    readonly property var wanted: system === "tour" ? Sky.tourStop(Systems.SYSTEMS, tourMinutes, time)
+    readonly property var wanted: system === "tour" ? Sky.tourStop(Systems.SYSTEMS, tourMinutes, clock)
                                                     : Systems.SYSTEMS.find(s => s.id === system) ?? Systems.SYSTEMS[0]
     property var host: Systems.SYSTEMS[0]       // on show; follows wanted once the cover is closed
     readonly property bool changing: host.id !== wanted.id
@@ -53,12 +61,11 @@ Rectangle {
                                        Math.max(1, Math.round(height * Screen.devicePixelRatio)))
     property double now: Date.now()             // clock of the camera
     property double starNow: Date.now()         // clock of the stars in the time-lapse
-    readonly property double time: fixedTime > 0 ? fixedTime : now
+    readonly property double clock: fixedTime > 0 ? fixedTime : now
+    readonly property double time: Sky.shownTime(clock, timeMode, shiftDays, shiftHours, stillAt)
     readonly property var sun: Sky.toSun(host, epoch.years)
-    readonly property var ahead: Sky.toSun(host, epochAt(time).years)      // where the camera looks for our Sun
-    readonly property var cam: direction !== Sky.AT_SUN ? Sky.camera(time, latitude, longitude, direction)
-                             : ahead ? Sky.cameraAt(time, longitude, ahead)
-                             : Sky.camera(time, latitude, longitude, 2)     // the Sun's own sky: look south
+    readonly property var ahead: Sky.toSun(host, epochAt(clock).years)      // where the camera looks for our Sun
+    readonly property var cam: Sky.view(time, latitude, longitude, direction, azimuth, viewHeight, ahead)
 
     // The host star; looking at our Sun there is no horizon, hence no day either
     readonly property int hostMode: hostStar === 2 && direction === Sky.AT_SUN && ahead ? 1 : hostStar

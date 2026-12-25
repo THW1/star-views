@@ -21,6 +21,12 @@ WallpaperItem {
             tourMinutes: root.configuration.TourMinutes
             showName: root.configuration.ShowName
             direction: root.configuration.Direction
+            azimuth: root.configuration.Azimuth
+            viewHeight: root.configuration.ViewHeight
+            timeMode: root.configuration.TimeMode
+            shiftDays: root.configuration.ShiftDays
+            shiftHours: root.configuration.ShiftHours
+            stillAt: root.configuration.StillAt
             latitude: root.configuration.Latitude
             longitude: root.configuration.Longitude
             hostStar: root.configuration.HostStar

@@ -84,9 +84,9 @@ print(f"lookups that miss their star: {np.mean(~found):.4%}, largest fade lost {
 assert lost < 0.2
 
 # The picture: bright dots exactly where the geometry puts them
-def shot(system, direction, t, latitude):
+def shot(system, direction, t, latitude, **settings):
     v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(1280, 720)
-    v.setInitialProperties({"system": system, "direction": direction, "fixedTime": ms(t), "latitude": latitude, "longitude": 10, "markSun": False})
+    v.setInitialProperties({"system": system, "direction": direction, "fixedTime": ms(t), "latitude": latitude, "longitude": 10, "markSun": False, **settings})
     v.setSource(QUrl.fromLocalFile(str(root/"package/contents/ui/StarView.qml"))); v.show()
     end = time.time() + 30
     while not v.rootObject().property("ready"):
@@ -120,6 +120,31 @@ now = sky.property("tourStop").call([table, 60, ms("2026-12-25T22:00")]).propert
 a, b = shot(now, 2, "2026-12-25T22:00", 54), shot("tour", 2, "2026-12-25T22:00", 54)
 print(f"tour of {len(stops)} systems; at 22:00 it shows {now}, {np.count_nonzero(a != b)} pixels differ (its name)")
 assert 0 < np.count_nonzero(a != b) < 5000 and not (a != b)[:a.shape[0]*3//4].any()
+# Own direction: the centre is where the settings say; the compass points are special cases of it
+for az, height in ((180, 32), (45, 63), (300, 90)):
+    c = sky.property("view").call([ms("2026-12-25T22:00"), 54, 10, 5, az, height])
+    got = sky.property("altAz").call([ms("2026-12-25T22:00"), 54, 10, c.property("fwd")]).toVariant()
+    assert abs(got[0] - height) < 1e-4 and (height == 90 or abs(got[1] - az) < 1e-6), got
+assert np.array_equal(shot("sun", 5, "2026-12-25T22:00", 54, azimuth=90), shot("sun", 1, "2026-12-25T22:00", 54))
+
+# Time: local time as text, and the same picture whether the clock says so, is shifted there or stands still there
+parse = lambda text: sky.property("parseTime").call([text]).toNumber()
+for text in ("2026-06-21 00:00", "2026-12-24T7:05", " 1066-10-14 09:00 "):
+    y, mo, d, h, mi = map(int, re.findall(r"\d+", text))
+    if y > 1970: assert parse(text) == dt.datetime(y, mo, d, h, mi).timestamp()*1000, text
+    assert not np.isnan(parse(text)), text
+for text in ("", "tomorrow", "2026-02-30 12:00", "2026-13-01 12:00", "2026-01-01 24:00", "2026-01-01 12:60", "2026-01-01"): assert np.isnan(parse(text)), text
+june = dt.datetime.fromtimestamp(ms("2026-06-20T22:00")/1000)
+there = shot("alpha-centauri", 2, "2026-06-20T22:00", 54)
+assert np.array_equal(there, shot("alpha-centauri", 2, "2026-06-18T19:00", 54, timeMode=1, shiftDays=2, shiftHours=3))
+assert np.array_equal(there, shot("alpha-centauri", 2, "2026-12-25T10:00", 54, timeMode=2, stillAt=f"{june:%Y-%m-%d %H:%M}"))
+assert np.array_equal(shot("vega", 2, "2026-12-25T10:00", 54), shot("vega", 2, "2026-12-25T10:00", 54, timeMode=2, stillAt="nonsense"))
+# Tour and time-lapse keep to the real clock
+v = QQuickView(); v.setInitialProperties({"system": "tour", "fixedTime": ms("2026-12-25T22:00"), "timeMode": 2, "stillAt": "2026-06-21 00:00", "lapse": True})
+v.setSource(QUrl.fromLocalFile(str(root/"package/contents/ui/StarView.qml"))); o = v.rootObject()
+assert o.property("wanted").property("id").toString() == now and o.property("epoch").property("years").toNumber() == \
+    sky.property("lapse").call([ms("2026-12-25T22:00"), -dt.datetime.fromtimestamp(ms("2026-12-25T22:00")/1000).astimezone().utcoffset().total_seconds()/60, 24, 50000]).property("years").toNumber()
+v.close()
 # Regression: a change of system in the moment of creation, with the cover still closed, left the picture black
 v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(640, 360)
 v.setSource(QUrl.fromLocalFile(str(root/"package/contents/ui/StarView.qml"))); v.show()

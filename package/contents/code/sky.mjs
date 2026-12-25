@@ -14,9 +14,10 @@
 // === END CONTEXT ===
 const RAD = Math.PI / 180;
 export const TAN_V = Math.tan(30 * RAD);      // half the vertical field of view of 60 deg
-const ALTITUDE = 32 * RAD;                    // camera height; keeps the lower edge 2 deg above the horizon
+const HEIGHT = 32;                            // of the camera in degrees; keeps the lower edge 2 deg above the horizon
 export const TURN_RATE = 7.2921e-5;           // rad/s
 export const AT_SUN = 4;                      // value of the Direction setting after the four compass points
+export const OWN = 5;                         // the same: free azimuth and height
 
 const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
@@ -50,13 +51,34 @@ export function cameraAt(ms, longitude, dir) {
     return { right: mix(right, Math.cos(t), up, -Math.sin(t)), up: mix(up, Math.cos(t), right, Math.sin(t)), fwd: dir };
 }
 
-/** Camera axes for a compass direction: 0 north, 1 east, 2 south, 3 west. */
-export function camera(ms, latitude, longitude, direction) {
+/** Camera axes for a compass direction: 0 north, 1 east, 2 south, 3 west, or anything between; height of the centre in degrees. */
+export function camera(ms, latitude, longitude, direction, height = HEIGHT) {
     const { up, east, north } = horizon(ms, latitude, longitude);
     const a = direction * Math.PI / 2;
-    const fwd = mix(mix(north, Math.cos(a), east, Math.sin(a)), Math.cos(ALTITUDE), up, Math.sin(ALTITUDE));
+    const fwd = mix(mix(north, Math.cos(a), east, Math.sin(a)), Math.cos(height*RAD), up, Math.sin(height*RAD));
     const right = mix(east, Math.cos(a), north, -Math.sin(a));
     return { right, up: cross(right, fwd), fwd };
+}
+
+/** Camera for the settings; sun = direction to our Sun, undefined in its own sky, where the view is south instead. */
+export function view(ms, latitude, longitude, direction, azimuth, height, sun) {
+    if (direction === OWN) return camera(ms, latitude, longitude, azimuth/90, height);
+    if (direction !== AT_SUN) return camera(ms, latitude, longitude, direction);
+    return sun ? cameraAt(ms, longitude, sun) : camera(ms, latitude, longitude, 2);
+}
+
+/** Local time "2026-06-21 00:00" in ms since 1970; NaN if it is none. */
+export function parseTime(text) {
+    const m = /^\s*([1-9]\d{3})-(\d\d?)-(\d\d?)[ T]+(\d\d?):(\d\d)\s*$/.exec(text);
+    if (!m) return NaN;
+    const [year, month, day, hour, minute] = m.slice(1).map(Number), d = new Date(year, month - 1, day, hour, minute);
+    return d.getMonth() === month - 1 && d.getDate() === day && hour < 24 && minute < 60 ? d.getTime() : NaN;
+}
+
+/** Time for which the sky is shown: mode 0 now, 1 shifted by days and hours, 2 standing still at the given time (now if invalid). */
+export function shownTime(ms, mode, days, hours, text) {
+    if (mode === 1) return ms + (days*24 + hours)*3600000;
+    return mode === 2 ? parseTime(text) || ms : ms;
 }
 
 /** The system on show in the tour; taken from the clock, so that all monitors and the lock screen agree. */
