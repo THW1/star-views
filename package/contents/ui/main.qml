@@ -23,6 +23,7 @@ WallpaperItem {
             direction: root.configuration.Direction
             latitude: root.configuration.Latitude
             longitude: root.configuration.Longitude
+            hostStar: root.configuration.HostStar
             lapse: root.configuration.Lapse
             lapseHours: root.configuration.LapseHours
             lapseSpan: root.configuration.LapseSpan

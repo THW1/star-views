@@ -21,6 +21,7 @@ Kirigami.FormLayout {
     property alias cfg_Direction: direction.currentIndex
     property alias cfg_Latitude: latitude.value
     property alias cfg_Longitude: longitude.value
+    property alias cfg_HostStar: hostStar.currentIndex
     property alias cfg_Lapse: lapse.checked
     property int cfg_LapseHours
     property int cfg_LapseSpan
@@ -123,6 +124,12 @@ Kirigami.FormLayout {
         visible: root.map
         Kirigami.FormData.label: "Turns per day:"
         from: 1; to: 12
+    }
+    QQC2.ComboBox {
+        id: hostStar
+        visible: !root.map
+        Kirigami.FormData.label: "Host star:"
+        model: ["Not shown, always dark", "Rises and sets, dark sky", "Rises and sets, daylight"]
     }
     QQC2.CheckBox {
         id: lapse

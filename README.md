@@ -1,4 +1,4 @@
-# Star Views 0.6.1
+# Star Views 0.7
 
 Plasma 6 wallpaper that also serves as lock screen. Two views, both turning once a day: the naked-eye night sky as seen
 from nearby star systems, and a map of the stars around the Sun. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -8,6 +8,8 @@ from nearby star systems, and a map of the stars around the Sun. Sister project 
 ![The constellations in the sky of Arcturus](examples/arcturus-constellations.jpg)
 
 ![The Big Dipper 99,000 years ago, today and in 99,000 years](examples/big-dipper-time-lapse.jpg)
+
+![The host star with daylight or in a dark sky, for several systems](examples/host-star.jpg)
 
 ![Map of the stars within 100 light-years](examples/map-100.jpg)
 
@@ -36,6 +38,7 @@ If the picture does not change after an update: `systemctl --user restart plasma
 | Show its name | Tour only: name in the lower left corner |
 | Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it |
 | Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
+| Host star | Not shown by default, the sky is always dark. Or it rises and sets at the times of your own Sun, either in a dark sky, as on a world without air, or with daylight and twilight, which hide the stars by day |
 | Time-lapse | Off by default. The stars move: each run goes from 10,000, 50,000 or 100,000 years ago to as many years ahead and takes 1, 4 or 24 hours. Today is in the middle, with 24 hours at noon. The 1-hour run needs clearly more computing time than the others |
 | Constellations | Off by default. The figures known on Earth, with or without names: undistorted in the Sun's sky, stretched out of shape elsewhere because their stars are at very different distances. Lines longer than 30 degrees are fainter |
 | Show where our Sun is | Ring and label; off = plain sky. The line below tells where the Sun is now |
@@ -71,8 +74,13 @@ Night sky:
 - Time-lapse: real velocities, in straight lines. Stars without a measured speed towards or away from us (about 1 % of the
   visible ones) move only sideways, six stand still. The axis of the hypothetical planet stays fixed; Earth's own swings
   round once in about 26,000 years. The Milky Way does not change.
+- Host star: it stands where our Sun is in your sky. The planet is as far away as needed to get as much light as Earth, so the
+  size of the disc depends only on the temperature: 0.17 degrees for Vega, 1.3 for Barnard's Star, 0.5 for our Sun. The
+  temperature is estimated from the colour; red dwarfs come out up to 15 % too hot and therefore somewhat small.
+- Daylight: the sky's colour follows from that of the star (deep blue at Sirius, pale grey-green at Barnard's Star), its
+  brightness is staged. No clouds, no landscape, no second sun in double systems. The view at our Sun has no daylight.
 - Constellation lines to the host star are missing: from Vega, Lyra has no Vega.
-- Left out: the host star and companions within 0.1 light-years, planets, dimming by dust between the systems.
+- Left out: the host star (unless switched on) and companions within 0.1 light-years, planets, dimming by dust between the systems.
 - Uncertain: how bright companions further out than that are, for example in the sky of Capella.
 - Brightness is compressed, otherwise only a few stars would be visible on a monitor.
 - The Milky Way is in the right place, but its clouds are invented.
@@ -109,6 +117,7 @@ that is visible from any system up to 50 light-years away. Afterwards update the
     python3 tests/test_volume.py
     python3 tests/test_figures.py
     python3 tests/test_motion.py
+    python3 tests/test_host.py
     python3 tests/render.py out.png 1920x1080 vega south 2026-12-25T23:00
     python3 tests/render.py out.png 1920x1080 map 100 2026-12-25T23:00 grid 4
 

@@ -53,6 +53,11 @@ def load(path):
     return SimpleNamespace(pos=np.array(pos), vel=vel, absmag=np.array(absmag), ci=np.array(ci), row=row, hip=hip)
 
 
+def temperature(ci):
+    """Of a star's surface, from its colour B-V (Ballesteros 2012); about 5 % off, red dwarfs up to 15 % too hot."""
+    return 4600*(1/(0.92*ci + 1.7) + 1/(0.92*ci + 0.62))
+
+
 def sky(pos, absmag, host):
     """Directions and magnitudes of the visible stars; the third value picks them from the catalogue."""
     d = pos - host
@@ -96,9 +101,9 @@ if __name__ == "__main__":
         Image.fromarray(img).save(out/f"images/{sid}.png")
         place = cat.pos[i]*LY if star != "Sol" else np.zeros(3)
         entry = {"id": sid, "name": name if star == "Sol" else f"{name} ({np.linalg.norm(place):.0f} light-years)",
-                 "pos": [round(x, 3) for x in place.tolist()], "vel": [round(x, 5) for x in (cat.vel[i]*KMS).tolist()]}
+                 "pos": [round(x, 3) for x in place.tolist()], "vel": [round(x, 5) for x in (cat.vel[i]*KMS).tolist()], "kelvin": round(temperature(cat.ci[i]))}
         table.append(entry)
         print(f"{name}: {len(mag)} stars, {np.count_nonzero(img[:N, :, 2])} dots, brightest {mag.min():.1f}")
     (out/"code/systems.mjs").write_text("// Written by tools/make_skies.py. In the star frame: pos = place in light-years,\n"
-        "// vel = velocity in light-years per 1000 years, both relative to the Sun in the year 2000.\n"
+        "// vel = velocity in light-years per 1000 years, both relative to the Sun in the year 2000; kelvin = temperature.\n"
         "export const SYSTEMS = [\n" + "".join(f"    {json.dumps(e)},\n" for e in table) + "];\n")

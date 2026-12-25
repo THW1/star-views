@@ -34,6 +34,9 @@ function horizon(ms, latitude, longitude) {
     return { up, east, north: cross(up, east) };
 }
 
+/** Direction straight up. */
+export function zenith(ms, latitude, longitude) { return horizon(ms, latitude, longitude).up; }
+
 /** Altitude and azimuth (from north over east) of a direction, in degrees. */
 export function altAz(ms, latitude, longitude, dir) {
     const h = horizon(ms, latitude, longitude);
@@ -76,6 +79,34 @@ export function place(system, years) { return system.pos.map((v, i) => v + syste
 export function toSun(system, years) {
     const p = place(system, years), r = Math.hypot(p[0], p[1], p[2]);
     return system.id === "sun" ? undefined : p.map(v => -v/r);
+}
+
+// CTX: The star of the hypothetical planet, shown on request.
+// Decisions: It stands where our Sun stands in Earth's sky, so it rises and sets at the user's own times and follows the
+//            seasons. The planet is as far away as needed to get as much light as Earth. Then the size of the disc
+//            depends on the temperature alone, and giants need no special case.
+// Used-by: ui/StarView.qml, shaders-src/sky.frag (colour and radius)
+/** Direction to the star; the Sun's place for the date, good to 0.02 deg. */
+export function sunlight(ms) {
+    const d = ms / 86400000 - 10957.5, g = (357.528 + 0.9856003*d)*RAD, e = 23.439*RAD;
+    const l = (280.460 + 0.9856474*d + 1.915*Math.sin(g) + 0.020*Math.sin(2*g))*RAD;
+    return [Math.cos(l), Math.cos(e)*Math.sin(l), Math.sin(e)*Math.sin(l)];
+}
+
+/** Radius of its disc in rad. */
+export function discRadius(kelvin) { return 0.2666*RAD*Math.pow(5772/kelvin, 2); }
+
+/** Its light in red, green and blue, compared with the Sun at the same brightness (black bodies at 610, 550, 465 nm). */
+export function lightColour(kelvin) {
+    const planck = (nm, t) => 1/(Math.exp(14387769/nm/t) - 1);
+    const c = [610, 550, 465].map(nm => planck(nm, kelvin)/planck(nm, 5772)), y = 0.2126*c[0] + 0.7152*c[1] + 0.0722*c[2];
+    return c.map(v => v/y);
+}
+
+/** How well the stars are seen, 0..1, for the height of the star in degrees: none by day, all at the end of twilight. */
+export function darkness(altitude) {
+    const t = Math.min(1, Math.max(0, (-4 - altitude)/12));
+    return t*t*(3 - 2*t);
 }
 
 /** Position of a direction in the picture, 0..1 from the top left; null when behind the camera. */

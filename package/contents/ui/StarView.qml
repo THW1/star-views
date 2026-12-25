@@ -27,6 +27,7 @@ Rectangle {
     property real latitude: 54
     property real longitude: 10
     property bool markSun: true
+    property int hostStar: 0            // 0 not shown, 1 in a dark sky, 2 with daylight
     property bool lapse: false
     property int lapseHours: 24         // length of a run
     property int lapseSpan: 50000       // years before and after today
@@ -57,6 +58,12 @@ Rectangle {
                              : ahead ? Sky.cameraAt(time, longitude, ahead)
                              : Sky.camera(time, latitude, longitude, 2)     // the Sun's own sky: look south
 
+    // The host star; looking at our Sun there is no horizon, hence no day either
+    readonly property int hostMode: hostStar === 2 && direction === Sky.AT_SUN && ahead ? 1 : hostStar
+    readonly property var hostAt: Sky.sunlight(time)
+    readonly property real hostHeight: Sky.altAz(time, latitude, longitude, hostAt)[0]
+    readonly property real starlight: hostMode === 2 ? Sky.darkness(hostHeight) : 1
+
     Timer {
         running: root.visible && root.fixedTime <= 0
         repeat: true
@@ -86,13 +93,18 @@ Rectangle {
         property vector4d camRight: v4(root.cam.right, Sky.TAN_V)
         property vector4d camUp: v4(root.cam.up, width / Math.max(1, height))
         property vector4d camFwd: v4(root.cam.fwd, root.px.height)
-        property vector4d options: Qt.vector4d(root.lapse ? 0 : 1, 0, 0, 0)
+        property vector4d options: Qt.vector4d(root.lapse ? 0 : 1, root.hostMode, root.starlight, 0)
+        property vector4d host: v4(root.hostAt, Sky.discRadius(root.host.kelvin))
+        // Looking at our Sun: always "risen", as there is no horizon
+        property vector4d hostLight: v4(Sky.lightColour(root.host.kelvin), root.direction === Sky.AT_SUN && root.ahead ? 1 : Math.sin(root.hostHeight*Math.PI/180))
+        property vector4d zenith: v4(Sky.zenith(root.time, root.latitude, root.longitude), 0)
         fragmentShader: "../shaders/sky.frag.qsb"
     }
 
     Loader {
         id: moving
         anchors.fill: parent
+        opacity: root.starlight
         function load() {
             if (root.lapse) setSource("MovingStars.qml", { system: Qt.binding(() => root.host), years: Qt.binding(() => root.epoch.years),
                                                            cam: Qt.binding(() => root.cam) });
@@ -104,6 +116,7 @@ Rectangle {
     Loader {
         anchors.fill: parent
         active: root.constellations
+        opacity: root.starlight
         sourceComponent: Item {
             PixelCanvas {
                 anchors.fill: parent
@@ -121,6 +134,7 @@ Rectangle {
     Item {      // marker around our Sun
         readonly property var at: root.sun ? Sky.project(root.cam, root.sun, root.width / Math.max(1, root.height)) : null
         visible: root.markSun && at !== null
+        opacity: root.starlight
         x: at ? at[0] * root.width : 0
         y: at ? at[1] * root.height : 0
         Rectangle {
