@@ -1,0 +1,15 @@
+The sky images in this folder and ../code/systems.mjs are not covered by the MIT licence of the code.
+
+They are derived from the AT-HYG database v3.2 by David Nash, https://github.com/astronexus/ATHYG-Database, and are
+licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/.
+Changes: star positions and brightness computed for other star systems and stored as images.
+
+AT-HYG contains data from:
+- Gaia Data Release 3. Credit: ESA/Gaia/DPAC. This work has made use of data from the European Space Agency (ESA)
+  mission Gaia (https://www.cosmos.esa.int/gaia), processed by the Gaia Data Processing and Analysis Consortium
+  (DPAC, https://www.cosmos.esa.int/web/gaia/dpac/consortium).
+- Hipparcos and Tycho-2 catalogues. Credit: ESA.
+- Yale Bright Star Catalogue (Hoffleit 1991), Third Catalogue of Nearby Stars (Gliese, Jahreiss 1991).
+
+Commercial use: ESA's current terms for its archives (CC BY-NC 3.0 IGO) ask for permission first, see
+https://www.cosmos.esa.int/web/esdc/terms-and-conditions. Clarify this before using the images commercially.

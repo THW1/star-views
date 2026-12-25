@@ -1,0 +1,61 @@
+# Star Views 0.1.1 (prototype)
+
+Plasma 6 wallpaper that also serves as lock screen: the naked-eye night sky as seen from nearby star systems.
+It is always dark and turns once a day. Sister project of [Solar Views](https://github.com/THW1/solar-views).
+
+![The sky of Alpha Centauri with our Sun in Cassiopeia](examples/alpha-centauri.jpg)
+
+## Install
+
+    git clone https://github.com/THW1/star-views && cd star-views
+    kpackagetool6 -t Plasma/Wallpaper -i package       # update: -u instead of -i
+
+- **Background:** right-click the desktop > Desktop and Wallpaper > Wallpaper type "Star Views"
+- **Screensaver:** System Settings > Screen Locking > Appearance, same wallpaper type. It has its own settings.
+- **Test the lock screen safely:** `/usr/libexec/kscreenlocker_greet --testing`
+- **Remove:** `kpackagetool6 -t Plasma/Wallpaper -r io.github.thw1.starviews`
+
+If the picture does not change after an update: `systemctl --user restart plasma-plasmashell`.
+
+## Settings
+
+| Setting | Meaning |
+|---|---|
+| Sky seen from | Sun (the real sky above you), Alpha Centauri, Vega, Arcturus |
+| Looking | North (stars circle the pole), east, south, west |
+| Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
+| Show where our Sun is | Ring and label; off = plain sky |
+
+At 54 degrees north the Sun never sets in the sky of Alpha Centauri (look north; it is above the picture for some
+hours), climbs to 17 degrees in that of Arcturus (look south) and never rises in that of Vega. To see it from Vega,
+choose a latitude below about 45 degrees.
+
+## What is real, what is not
+
+- Real: directions, brightness and colours of about 8,800 stars per sky, computed from measured distances.
+- The sky turns in 23 h 56 min, as on Earth, so the stars at a given hour change over the year.
+- Close pairs and crowded groups are partly merged (cells of 0.2 to 0.6 degrees): the light is added up. This affects
+  about 3 % of the stars.
+- Left out: the host star and companions within 0.1 light-years, planets, dimming by dust between the systems.
+- Brightness is compressed, otherwise only a few stars would be visible on a monitor.
+- The Milky Way is in the right place, but its clouds are invented.
+
+## Add a system
+
+Add a line to `SYSTEMS` in `tools/make_skies.py` (id, name, name in the catalogue's `proper` column) and run
+`./make_skies.sh`. It downloads 28 MB and needs git, python3-numpy and python3-pillow. The star selection of the
+catalogue file is complete for systems up to 50 light-years away.
+
+## Development
+
+    ./build.sh                                    # after editing shaders-src/
+    python3 tests/test_sky.py                     # needs PySide6; without a GPU see its header
+    python3 tests/render.py out.png 1920x1080 vega south 2026-12-25T23:00
+
+## Licence
+
+- **Code:** [MIT](LICENSE).
+- **Star data:** the sky images in `package/contents/images`, `package/contents/code/systems.mjs` and the pictures in
+  `examples` are derived from the [AT-HYG database](https://github.com/astronexus/ATHYG-Database) v3.2 by David Nash
+  and are under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), not MIT. Gaia data in it: credit
+  ESA/Gaia/DPAC. Read the note on commercial use in [CREDITS](package/contents/images/CREDITS).
