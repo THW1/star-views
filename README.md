@@ -1,4 +1,4 @@
-# Star Views 0.1.1 (prototype)
+# Star Views 0.2
 
 Plasma 6 wallpaper that also serves as lock screen: the naked-eye night sky as seen from nearby star systems.
 It is always dark and turns once a day. Sister project of [Solar Views](https://github.com/THW1/solar-views).
@@ -24,13 +24,13 @@ If the picture does not change after an update: `systemctl --user restart plasma
 | Setting | Meaning |
 |---|---|
 | Sky seen from | Sun (the real sky above you), Alpha Centauri, Vega, Arcturus |
-| Looking | North (stars circle the pole), east, south, west |
+| Looking | North (stars circle the pole), east, south, west, or at our Sun: it stays in the centre and the sky turns around it |
 | Latitude, longitude | Your place; the hypothetical planet uses the same latitude and Earth's axis |
-| Show where our Sun is | Ring and label; off = plain sky |
+| Show where our Sun is | Ring and label; off = plain sky. The line below tells where the Sun is now |
 
 At 54 degrees north the Sun never sets in the sky of Alpha Centauri (look north; it is above the picture for some
 hours), climbs to 17 degrees in that of Arcturus (look south) and never rises in that of Vega. To see it from Vega,
-choose a latitude below about 45 degrees.
+choose a latitude below about 45 degrees, or look at our Sun: that view ignores the horizon, so it always works.
 
 ## What is real, what is not
 

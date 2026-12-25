@@ -32,8 +32,9 @@ REFERENCE = [("Sirius", "2026-12-25T22:00", 153.01, 15.53),
              ("Polaris", "2026-06-21T01:30", 1.03, 53.84)]
 
 
-def camera(*args):
-    c = sky.property("camera").call(list(args)).toVariant()
+def camera(ms, latitude, longitude, direction, sun=None):
+    c = (sky.property("cameraAt").call([ms, longitude, js.toScriptValue(sun.tolist())]) if direction == 4
+         else sky.property("camera").call([ms, latitude, longitude, direction])).toVariant()
     return {k: np.array(c[k]) for k in ("right", "up", "fwd")}
 
 
@@ -47,6 +48,18 @@ for name, t, az, alt in REFERENCE:
     error = np.degrees(np.arccos(STARS[name] @ expected))
     print(f"{name} {t}: off by {error:.2f} deg")
     assert error < 0.5
+    got = sky.property("altAz").call([ms(t), 54, 10, js.toScriptValue(STARS[name].tolist())]).toVariant()
+    assert abs(got[0] - alt) < 0.5 and abs((got[1] - az + 180) % 360 - 180)*np.cos(v[1]) < 0.5
+
+# "At our Sun": a proper camera, and the sky turns counterclockwise by 90 deg in a quarter of a sidereal day
+def angle(c, v): return np.degrees(np.arctan2(c["up"] @ v, c["right"] @ v))
+for target in (vec(39.9, 60.8), vec(99.2, -38.8)):
+    a, b = camera(ms("2026-12-25T12:00"), 54, 10, 4, target), camera(ms("2026-12-25T12:00") + 86164091/4, 54, 10, 4, target)
+    for c in (a, b):
+        assert np.allclose([c["right"] @ c["up"], c["right"] @ target, c["up"] @ target], 0) and np.allclose(np.cross(c["right"], target), c["up"])
+    turn = (angle(b, STARS["Sirius"]) - angle(a, STARS["Sirius"])) % 360
+    print(f"at our Sun: a quarter day turns the sky by {turn:.2f} deg")
+    assert abs(turn - 90) < 0.01
 
 # Pixels within REACH of a star must find the star's cell with one of their 25 lookups; "fade" is the shader's
 # weight of a dot towards its edge, so a small value means that only an invisible rim is lost
@@ -86,9 +99,10 @@ def shot(system, direction, t, latitude):
 systems = js.importModule(str(root/"package/contents/code/systems.mjs")).property("SYSTEMS").toVariant()
 sun_from = {s["id"]: np.array(s["sun"]) for s in systems if "sun" in s}
 for system, target, direction, t, latitude in [("sun", STARS["Sirius"], 2, "2026-12-25T22:00", 54), ("alpha-centauri", sun_from["alpha-centauri"], 0, "2026-12-26T02:00", 54),
-                                               ("arcturus", sun_from["arcturus"], 2, "2026-12-25T20:00", 54), ("vega", sun_from["vega"], 2, "2026-12-26T00:00", 30)]:
+                                               ("arcturus", sun_from["arcturus"], 2, "2026-12-25T20:00", 54), ("vega", sun_from["vega"], 2, "2026-12-26T00:00", 30),
+                                               ("vega", sun_from["vega"], 4, "2026-12-25T11:00", 54), ("arcturus", sun_from["arcturus"], 4, "2026-12-25T11:00", 54)]:
     img = shot(system, direction, t, latitude); h, w = img.shape
-    c = camera(ms(t), latitude, 10, direction)
+    c = camera(ms(t), latitude, 10, direction, target)
     z = c["fwd"] @ target; tan = np.tan(np.radians(30))
     x, y = w/2 + (c["right"] @ target)/z/tan*h/2, h/2 - (c["up"] @ target)/z/tan*h/2
     k = 4; box = img[round(y) - k:round(y) + k + 1, round(x) - k:round(x) + k + 1]

@@ -2,7 +2,7 @@
 # === CONTEXT ===
 # Purpose:     Render StarView.qml to a picture at given local times; also prints frame times.
 # Constraints: Needs PySide6 and an OpenGL driver (software Mesa is enough, just slow).
-# Usage:       render.py out.png WxH system north|east|south|west 2026-12-24T22:00 [latitude] [nomark]
+# Usage:       render.py out.png WxH system north|east|south|west|at-sun 2026-12-24T22:00 [latitude] [nomark]
 #              Several jobs: separate them with "--".
 # === END CONTEXT ===
 import datetime as dt, pathlib, sys, time
@@ -20,7 +20,7 @@ for a in sys.argv[1:]:
     else: jobs[-1].append(a)
 for out, size, system, direction, when, *rest in jobs:
     v = QQuickView(); v.setResizeMode(QQuickView.SizeRootObjectToView); v.resize(*map(int, size.split("x")))
-    v.setInitialProperties({"system": system, "direction": ["north", "east", "south", "west"].index(direction),
+    v.setInitialProperties({"system": system, "direction": ["north", "east", "south", "west", "at-sun"].index(direction),
         "fixedTime": dt.datetime.fromisoformat(when).timestamp()*1000, "markSun": "nomark" not in rest,
         "latitude": next((float(r) for r in rest if r != "nomark"), 54.0)})
     v.setSource(QUrl.fromLocalFile(str(qml))); v.show()

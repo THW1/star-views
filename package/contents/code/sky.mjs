@@ -4,6 +4,9 @@
 //              can be compared directly with the one outside the window.
 //              It turns at Earth's true rate, 23 h 56 min. Rejected: exactly 24 h - then the working hours
 //              would show the same half of the sky all year, and the Sun's sky would not be the real one.
+//              Looking "at our Sun" ignores the horizon and rolls the picture around the Sun at a steady rate.
+//              Rejected: following it with the horizon level - the picture would whirl whenever the Sun
+//              passes near the zenith, and look into the ground where it never rises (Vega from 54 N).
 // Invariants:  Star frame = equatorial J2000 (x to RA 0 h, z to the north pole), as in tools/make_skies.py.
 // Limitations: No precession (about 0.35 deg in 2026), no refraction, no aberration.
 // Tests:       tests/test_sky.py
@@ -12,17 +15,40 @@ const RAD = Math.PI / 180;
 export const TAN_V = Math.tan(30 * RAD);      // half the vertical field of view of 60 deg
 const ALTITUDE = 32 * RAD;                    // camera height; keeps the lower edge 2 deg above the horizon
 export const TURN_RATE = 7.2921e-5;           // rad/s
+export const AT_SUN = 4;                      // value of the Direction setting after the four compass points
 
 const cross = (a, b) => [a[1]*b[2] - a[2]*b[1], a[2]*b[0] - a[0]*b[2], a[0]*b[1] - a[1]*b[0]];
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 const mix = (a, x, b, y) => a.map((v, i) => v*x + b[i]*y);
 
-/** Camera axes for a time in ms since 1970; direction 0 north, 1 east, 2 south, 3 west. */
-export function camera(ms, latitude, longitude, direction) {
-    const days = ms / 86400000 - 10957.5;
-    const t = ((280.46061837 + 360.98564736629*days + longitude) % 360) * RAD, p = latitude * RAD;
+/** Local sidereal time in rad: the angle by which the planet has turned. Time in ms since 1970. */
+function turned(ms, longitude) {
+    return ((280.46061837 + 360.98564736629*(ms / 86400000 - 10957.5) + longitude) % 360) * RAD;
+}
+
+function horizon(ms, latitude, longitude) {
+    const t = turned(ms, longitude), p = latitude * RAD;
     const up = [Math.cos(p)*Math.cos(t), Math.cos(p)*Math.sin(t), Math.sin(p)];
-    const east = [-Math.sin(t), Math.cos(t), 0], north = cross(up, east);
+    const east = [-Math.sin(t), Math.cos(t), 0];
+    return { up, east, north: cross(up, east) };
+}
+
+/** Altitude and azimuth (from north over east) of a direction, in degrees. */
+export function altAz(ms, latitude, longitude, dir) {
+    const h = horizon(ms, latitude, longitude);
+    return [Math.asin(dot(h.up, dir)) / RAD, (Math.atan2(dot(h.east, dir), dot(h.north, dir)) / RAD + 360) % 360];
+}
+
+/** Camera axes with dir in the centre; the sky turns around it counterclockwise, once per turn of the planet. */
+export function cameraAt(ms, longitude, dir) {
+    const t = turned(ms, longitude), n = Math.hypot(dir[0], dir[1]);
+    const right = [dir[1]/n, -dir[0]/n, 0], up = cross(right, dir);        // north up
+    return { right: mix(right, Math.cos(t), up, -Math.sin(t)), up: mix(up, Math.cos(t), right, Math.sin(t)), fwd: dir };
+}
+
+/** Camera axes for a compass direction: 0 north, 1 east, 2 south, 3 west. */
+export function camera(ms, latitude, longitude, direction) {
+    const { up, east, north } = horizon(ms, latitude, longitude);
     const a = direction * Math.PI / 2;
     const fwd = mix(mix(north, Math.cos(a), east, Math.sin(a)), Math.cos(ALTITUDE), up, Math.sin(ALTITUDE));
     const right = mix(east, Math.cos(a), north, -Math.sin(a));

@@ -7,7 +7,7 @@
         "Id": "io.github.thw1.starviews",
         "License": "MIT",
         "Name": "Star Views",
-        "Version": "0.1.1"
+        "Version": "0.2.0"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"
 }

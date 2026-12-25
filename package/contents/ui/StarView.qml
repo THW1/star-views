@@ -28,7 +28,10 @@ Rectangle {
     readonly property size px: Qt.size(Math.max(1, Math.round(width * Screen.devicePixelRatio)),
                                        Math.max(1, Math.round(height * Screen.devicePixelRatio)))
     property double now: Date.now()
-    readonly property var cam: Sky.camera(fixedTime > 0 ? fixedTime : now, latitude, longitude, direction)
+    readonly property double time: fixedTime > 0 ? fixedTime : now
+    readonly property var cam: direction !== Sky.AT_SUN ? Sky.camera(time, latitude, longitude, direction)
+                             : host.sun ? Sky.cameraAt(time, longitude, host.sun)
+                             : Sky.camera(time, latitude, longitude, 2)     // the Sun's own sky: look south
 
     Timer {
         running: root.visible && root.fixedTime <= 0
